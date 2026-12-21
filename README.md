@@ -26,161 +26,60 @@ Permasalahan bisnis utama yang perlu diselesaikan dalam proyek ini meliputi:
 
 ### Cakupan Proyek
 
-Ruang lingkup pekerjaan yang dilakukan untuk membantu menyelesaikan permasalahan bisnis tersebut mencakup:
+Ruang lingkup pekerjaan yang dilakukan untuk membantu menyelesaikan permasalahan bisnis Jaya Jaya Institut meliputi:
 
-1. **Audit Kualitas Data dan Analisis Data Eksploratif (EDA):** pemeriksaan kualitas data, pemetaan kode kategorikal (program studi, jalur pendaftaran, dan status pernikahan) menjadi label yang mudah dibaca, serta identifikasi pola *dropout* historis.
-2. **Rekayasa Fitur dan Pemodelan *Machine Learning*:** pembangunan *pipeline* fitur turunan dan pelatihan model klasifikasi biner (`Dropout` vs `Graduate` pada **3.630** data berlabel akhir), lengkap dengan model **Deteksi Dini (Semester 1 saja)** serta pembanding multi-algoritma (`Logistic Regression`, `Extra Trees`, `Random Forest`, `Gradient Boosting`). Model akhir yang diintegrasikan ke aplikasi adalah **Logistic Regression (regularisasi L2, `C=0.5`)**.
-3. **Pemetaan Risiko Mahasiswa Aktif:** penerapan model untuk mengidentifikasi tingkat risiko pada **794 mahasiswa aktif (`Enrolled`)** dan menyiapkan skema prediksi massal berbasis CSV.
-4. **Pembuatan *Business Dashboard*:** pengembangan *dashboard* interaktif di **Looker Studio** menggunakan `data/student_data_clean.csv` untuk pemantauan manajerial dan program studi.
-5. **Pengembangan & Deployment Aplikasi Web (`app.py`):** pembangunan prototipe interaktif berbasis **Streamlit** dengan fitur simulasi individual, analisis *batch* CSV, serta *insight* model yang di-deploy ke **Streamlit Community Cloud**.
-6. **Perumusan Kesimpulan dan Rekomendasi:** penyusunan temuan utama dan *action items* terukur bagi Jaya Jaya Institut.
+1. **Pemeriksaan Kualitas Data dan Analisis Awal (EDA):** memeriksa kualitas data, mengubah kode kategori menjadi keterangan yang mudah dipahami, serta mengidentifikasi pola *dropout* mahasiswa berdasarkan data historis.
+2. **Persiapan Data dan Pemodelan Machine Learning:** menyiapkan fitur yang dibutuhkan dan membangun model klasifikasi `Dropout` dan `Graduate` menggunakan **3.630 data berlabel**. Pemodelan mencakup deteksi dini berdasarkan data Semester 1 dan perbandingan empat algoritma. Model yang dipilih untuk aplikasi adalah **Logistic Regression** dengan regularisasi L2 (`C=0.5`).
+3. **Pemetaan Risiko Mahasiswa Aktif:** menerapkan model untuk mengidentifikasi tingkat risiko *dropout* pada **794 mahasiswa aktif (`Enrolled`)**, termasuk menyediakan fitur prediksi massal melalui file CSV.
+4. **Pembuatan Business Dashboard:** membuat *dashboard* interaktif menggunakan **Looker Studio** untuk membantu manajemen dan program studi memantau kondisi serta risiko mahasiswa.
+5. **Pengembangan dan Deployment Aplikasi Web:** membangun aplikasi berbasis **Streamlit** yang menyediakan simulasi prediksi individual, prediksi massal melalui CSV, dan informasi kinerja model. Aplikasi dipublikasikan melalui **Streamlit Community Cloud**.
+6. **Kesimpulan dan Rekomendasi:** merangkum hasil analisis dan menyusun rekomendasi tindakan bagi Jaya Jaya Institut untuk mengurangi risiko *dropout* dan meningkatkan retensi mahasiswa.
 
-### Persiapan
+## Persiapan dan Deployment Aplikasi
 
-**Sumber data:**
+### 1. Persiapan Data dan Pemodelan
 
-Dataset yang digunakan adalah **Students' Performance** dari UCI Machine Learning Repository (*Realinho et al., 2021* — https://doi.org/10.24432/C5MC89):
+1. Buka `notebook.ipynb` melalui Google Colab.
+2. Upload dataset awal `data.csv` ke notebook sebagai input untuk proses pembersihan data, analisis, rekayasa fitur, dan pelatihan model.
+3. Setelah seluruh proses dijalankan, notebook menghasilkan empat file berikut:
+   - `student_data_clean.csv` — dataset hasil pembersihan untuk sumber data Looker Studio.
+   - `model_dropout.joblib` — model prediksi menggunakan data Semester 1 dan 2.
+   - `model_sem1_early.joblib` — model deteksi dini menggunakan data Semester 1 saja.
+   - `model_metadata.json` — metadata model, pemetaan fitur, dan hasil evaluasi.
 
-* `data.csv` — dataset awal (**4.424 baris × 37 kolom**), terdiri atas **1.421 mahasiswa `Dropout`** (**32,12%**), **±2.209 mahasiswa `Graduate`** (**49,93%**), dan **794 mahasiswa aktif `Enrolled`** (**17,95%**).
-* `data/student_data_clean.csv` — dataset hasil pembersihan dan pengayaan label untuk sumber data **Looker Studio**.
-* `hasil_prediksi_dropout_jaya_jaya_institut.csv` — berkas hasil unduhan prediksi *batch* dari tab **Analisis Batch (CSV)** di aplikasi Streamlit.
+### 2. Upload File ke GitHub
 
-| File Dataset | Digunakan di | Fungsi |
-| :--- | :--- | :--- |
-| `data.csv` | Notebook pelatihan & tab *Analisis Batch* `app.py` | Data mentah untuk pelatihan dan input prediksi *batch* (opsional sebagai dataset bawaan) |
-| `data/student_data_clean.csv` | Looker Studio | Sumber visualisasi *dashboard* pemantauan manajemen |
-| `hasil_prediksi_dropout_jaya_jaya_institut.csv` | Output aplikasi Streamlit | Hasil prediksi risiko *batch* yang dapat diunduh pengguna |
+Setelah proses notebook selesai, siapkan file proyek yang terdiri atas:
+- `app.py` — kode aplikasi berbasis Streamlit.
+- `requirements.txt` — daftar library yang dibutuhkan aplikasi.
+- `data.csv` — dataset awal untuk mendukung fitur prediksi batch.
+- `model_dropout.joblib`, `model_sem1_early.joblib`, dan `model_metadata.json` — file hasil pemodelan.
 
-**Prasyarat & Instalasi (Setup Environment):**
+Selanjutnya:
+1. Buka repositori GitHub `analisis-retensi-mahasiswa`.
+2. Klik **Add file → Upload files**.
+3. Unggah seluruh file proyek tersebut sesuai struktur folder yang digunakan aplikasi.
+4. Klik **Commit changes** untuk menyimpan file ke repositori.
 
-Pastikan **Python versi 3.11–3.13** sudah terpasang di komputermu (direkomendasikan **Python 3.12**, karena rilis terbaru Streamlit sudah menghentikan dukungan Python 3.10, `scikit-learn==1.6.1` mendukung Python 3.9–3.13, dan Python 3.12 merupakan versi default **Streamlit Community Cloud**). Cek versi Python dengan menjalankan:
+### 3. Deployment melalui Streamlit Community Cloud
 
-```bash
-python --version
-```
+Setelah file tersedia di GitHub, lakukan deployment aplikasi:
 
-1. **Unduh repositori atau ekstrak berkas proyek:**
-   * Buka repositori GitHub `analisis-retensi-mahasiswa`, klik tombol **Code → Download ZIP**, lalu ekstrak ke lokasi pilihanmu (atau ekstrak berkas ZIP proyek secara langsung).
-   * Buka folder hasil ekstraksi di **VS Code** (**File → Open Folder...**), lalu buka terminal terintegrasi melalui **Terminal → New Terminal** agar direktori aktif langsung berada di dalam folder proyek.
-   * Alternatif tanpa VS Code:
-     * **Windows:** buka folder proyek di File Explorer, klik *address bar*, ketik `powershell` (atau `cmd`), lalu tekan **Enter**.
-     * **macOS:** klik kanan folder proyek di Finder, lalu pilih **New Terminal at Folder**.
-     * **Linux:** klik kanan di dalam folder proyek, lalu pilih **Open in Terminal**.
+1. Buka https://share.streamlit.io/ dan masuk menggunakan akun GitHub.
+2. Klik **Create app**.
+3. Isi konfigurasi berikut:
+   - **Repository:** `analisis-retensi-mahasiswa`
+   - **Branch:** `main`
+   - **Main file path:** `app.py`
+   - **App URL:** `deteksi-dini-dropout-mahasiswa` (opsional).
+4. Klik **Deploy** dan tunggu hingga proses instalasi dependensi dan deployment selesai.
+5. Setelah berhasil, aplikasi dapat diakses melalui:
 
-2. ***(Opsional)* Buat dan aktifkan *virtual environment*:**
+   https://deteksi-dini-dropout-mahasiswa.streamlit.app/
 
-   **Menggunakan `venv` bawaan Python:**
-   ```bash
-   python -m venv .venv
-   # Windows:
-   .venv\Scripts\activate
-   # macOS/Linux:
-   source .venv/bin/activate
-   ```
+### 4. Memperbarui Aplikasi
 
-   **Atau menggunakan Conda:**
-   ```bash
-   conda create --name jaya-dropout python=3.12 -y
-   conda activate jaya-dropout
-   ```
-
-3. **Pasang seluruh dependensi aplikasi:**
-
-```bash
-pip install -r requirements.txt
-```
-
-Isi `requirements.txt` yang digunakan untuk menjalankan `app.py` dan deployment **Streamlit Community Cloud**:
-
-```text
-streamlit>=1.52.0
-plotly>=5.18.0,<7.0.0
-numpy>=1.26.0,<2.5.0
-pandas>=2.0.0,<3.0.0
-scipy>=1.13.0
-scikit-learn==1.6.1
-joblib>=1.3.2
-```
-
-Dependensi yang digunakan dalam proyek ini meliputi:
-* **Aplikasi Streamlit (`app.py`):** `streamlit`, `plotly`, `numpy`, `pandas`, serta `scikit-learn`, `scipy`, dan `joblib` (dibutuhkan untuk memuat *pipeline* model dari file `.joblib`).
-* **Eksplorasi & visualisasi di notebook (opsional jika dijalankan lokal):** tambahkan `matplotlib>=3.10.0` dan `seaborn>=0.13.2` *(serta `jupyter` atau ekstensi **Jupyter** di VS Code jika dijalankan di luar Google Colab)*.
-
-#### Struktur Folder Proyek
-
-```text
-analisis-retensi-mahasiswa/
-├── model/
-│   ├── model_dropout.joblib          # Model Evaluasi Lengkap (Semester 1 & 2)
-│   ├── model_sem1_early.joblib       # Model Deteksi Dini (Semester 1 saja)
-│   └── model_metadata.json           # Metadata fitur, mapping kode, & metrik evaluasi
-├── data/
-│   └── student_data_clean.csv        # Dataset bersih untuk sumber data Looker Studio
-├── app.py                            # Aplikasi web interaktif Streamlit (3 tab)
-├── data.csv                          # (Opsional) Dataset bawaan (atau di data/data.csv)
-├── requirements.txt                  # Daftar dependensi Python (wajib di root folder)
-└── README.md                         # Dokumentasi proyek
-```
-
-> `app.py` mendeteksi lokasi artefak model secara otomatis, baik di dalam subfolder `model/` maupun sejajar langsung dengan `app.py`. Untuk dataset bawaan, aplikasi juga otomatis mencari `data.csv` di *root* folder maupun di `data/data.csv`.
-
-#### Menjalankan Aplikasi Streamlit Secara Lokal (`app.py`)
-
-Pastikan terminal aktif berada di folder utama yang berisi `app.py`, `requirements.txt`, dan artefak model, lalu jalankan:
-
-```bash
-streamlit run app.py
-```
-
-Aplikasi akan terbuka di browser pada `http://localhost:8501` dengan **2 mode prediksi** yang dapat dipilih:
-
-| Mode Evaluasi | Model yang Digunakan | Kapan Digunakan |
-| :--- | :--- | :--- |
-| **Evaluasi Lengkap (Sem 1 & 2)** | `model_dropout.joblib` | Setelah nilai Semester 1 & 2 lengkap untuk pemetaan risiko paling akurat |
-| **Deteksi Dini (Sem 1)** | `model_sem1_early.joblib` | Akhir Semester 1 untuk penyaringan awal sebelum nilai Semester 2 tersedia |
-
-Pada tab **Analisis Batch (CSV)**, pengguna dapat mengunggah file CSV berformat `data.csv` (pemisah `;` atau `,` terdeteksi otomatis) atau menekan **Gunakan data.csv bawaan**. Hasil unduhan (`hasil_prediksi_dropout_jaya_jaya_institut.csv`) menambahkan kolom berikut:
-
-| Kolom Output | Keterangan |
-| :--- | :--- |
-| `Program_Studi` | Nama program studi hasil pemetaan dari kode `Course` |
-| `Probabilitas_Dropout` | Probabilitas mahasiswa mengalami *dropout* (`0.0000`–`1.0000`) |
-| `Skor_Risiko_Pct` | Probabilitas dalam bentuk persentase (`0.0`–`100.0`) |
-| `Kategori_Risiko` | `Rendah` (`< 30%`), `Sedang` (`30% – 59%`), `Tinggi` (`>= 60%`) |
-| `Rasio_Lulus_MK` | Persentase mata kuliah lulus (gabungan Sem 1 & 2 atau Sem 1 saja) |
-| `Status_UKT` | Label status pembayaran UKT (`Lancar` atau `Menunggak`) |
-
-#### Deployment ke GitHub & Streamlit Community Cloud
-
-Proyek ini di-deploy menggunakan alur **upload file langsung ke GitHub** yang terhubung ke **Streamlit Community Cloud**:
-
-1. **Upload file proyek ke GitHub:**
-   * Buka repositori `analisis-retensi-mahasiswa` di GitHub, lalu klik **Add file → Upload files**.
-   * Unggah `app.py`, `requirements.txt`, `README.md`, `data.csv` (opsional), serta ketiga artefak model (`model_dropout.joblib`, `model_sem1_early.joblib`, dan `model_metadata.json` — di dalam folder `model/` atau langsung di *root* folder).
-   * Pastikan **`requirements.txt`** berada di ***root* folder** repositori (sejajar dengan `app.py`) agar dependensi terinstal otomatis, lalu klik **Commit changes**.
-2. **Hubungkan ke Streamlit Community Cloud:**
-   * Buka [share.streamlit.io](https://share.streamlit.io/), masuk dengan akun GitHub, dan izinkan akses ke repositori `analisis-retensi-mahasiswa`.
-3. **Buat dan deploy aplikasi:**
-   * Klik **Create app** di pojok kanan atas → pilih **Yup, I have an app**.
-   * Isi konfigurasi deployment:
-     * **Repository:** repositori GitHub `analisis-retensi-mahasiswa`
-     * **Branch:** `main`
-     * **Main file path:** `app.py`
-     * **App URL (opsional):** `deteksi-dini-dropout-mahasiswa`
-   * Klik **Advanced settings** jika ingin memilih versi Python secara manual (**default Streamlit Community Cloud: Python 3.12**), lalu klik **Save**.
-   * Klik **Deploy** dan tunggu proses instalasi dependensi selesai hingga aplikasi aktif di **[https://deteksi-dini-dropout-mahasiswa.streamlit.app/](https://deteksi-dini-dropout-mahasiswa.streamlit.app/)**.
-4. **Memperbarui aplikasi:**
-   * Setiap file yang diperbarui dan diunggah ulang ke branch `main` di GitHub akan memperbarui aplikasi secara otomatis. Log *build*, *error*, dan tombol **Reboot app** dapat diakses lewat menu **Manage app** di pojok kanan bawah aplikasi.
-
-#### Troubleshooting
-
-* **`ModuleNotFoundError: No module named 'plotly'` di Streamlit Cloud:** Pastikan `plotly>=5.18.0,<7.0.0` dan `streamlit>=1.52.0` sudah tercantum di `requirements.txt` yang berada di *root* folder repositori (bukan hanya daftar library notebook), lalu klik **Manage app → Reboot app**.
-* **`python` tidak dikenali (Windows):** Ganti perintah dengan `py`, misalnya `py --version` atau `py -m streamlit run app.py`.
-* **Kendala kompatibilitas versi Python (`3.10`):** Gunakan **Python 3.11–3.13** (direkomendasikan **3.12**) agar kompatibel dengan rilis Streamlit terbaru maupun `scikit-learn==1.6.1`. Di Streamlit Community Cloud, versi Python tidak dapat diubah di tempat setelah *deploy* — jika perlu diganti, hapus *app* lama lalu *deploy* ulang lewat **Advanced settings**.
-* **Gagal memuat artefak model (`FileNotFoundError`):** Pastikan `model_dropout.joblib`, `model_sem1_early.joblib`, dan `model_metadata.json` berada dalam satu folder yang sama — baik di dalam subfolder `model/` maupun langsung sejajar dengan `app.py`.
-* **`InconsistentVersionWarning` (`scikit-learn`):** Pastikan versi `scikit-learn==1.6.1` dan `joblib>=1.3.2` di `requirements.txt` sama dengan versi lingkungan saat mengekspor artefak model.
-
----
+Jika terdapat perubahan pada aplikasi atau file pendukung, unggah kembali file terbaru ke repositori GitHub pada branch `main` atau edit (klik ikon pensil) pada file yang ingin diubah di repositori GitHub pada branch `main`. Kemudian pada Streamlit Community Cloud, klik reboot app dan Streamlit akan mendeteksi perubahan tersebut dan memperbarui aplikasi secara otomatis.
 
 ## Business Dashboard
 
@@ -201,19 +100,14 @@ Pemantauan faktor risiko *dropout* dan pemetaan prioritas mahasiswa disediakan m
 | **Tab 3 — Insight Model: Kelulusan MK Sem 1** | Diagram batang tingkat *dropout* berdasarkan rentang persentase mata kuliah lulus di Semester 1 | `0–30%`: `88,3%` · `31–60%`: `58,8%` · `61–85%`: `30,7%` · `86–100%`: `8,7%` |
 | **Tab 3 — Insight Model: Faktor Global** | Grafik batang divergen koefisien utama model (*pendorong risiko* vs *faktor pelindung*) dengan pemilih mode evaluasi | Mengecualikan indikator teknis `Zero_enrolled_flag` dan `Course_171` |
 
-**Catatan pembacaan angka:**
-* Persentase status keseluruhan pada data historis (`4.424` mahasiswa) terdiri atas **32,12% `Dropout`** (`1.421`), **49,93% `Graduate`** (`±2.209`), dan **17,95% `Enrolled`** (`794`).
-* Pemodelan klasifikasi biner (`Dropout` vs `Graduate`) dilatih pada **3.630** data yang sudah memiliki hasil akhir terkonfirmasi, lalu diterapkan untuk memetakan risiko pada **794** mahasiswa aktif (`Enrolled`).
-* Seluruh **180 mahasiswa** (`4,07%` dari total dataset) yang tercatat mengambil **0 MK** pada Semester 1 dan Semester 2 berasal dari program studi **`Animation and Multimedia Design` (kode `171`)**, sehingga indikator teknisnya disembunyikan dari grafik faktor global agar tidak disalahartikan sebagai faktor pelindung umum.
-
 ---
 
 ## Conclusion
 
 Dari total **4.424 data mahasiswa**, tercatat sebanyak **1.421 mahasiswa *dropout* (`32,12%`)**, sekitar **2.209 lulus (`49,93%`)**, dan **794 masih aktif (`17,95%`)**. Berdasarkan eksplorasi data historis dan integrasi model **Logistic Regression (L2, `C=0.5`)**, temuan utama yang berkaitan dengan tingginya *dropout* di Jaya Jaya Institut adalah:
 
-1. **Kondisi Finansial (Sinyal Risiko Paling Tajam):** Mahasiswa dengan pembayaran UKT menunggak mencatat tingkat *dropout* sebesar **86,6%**, sekitar **3,5× lebih tinggi** (selisih **61,8 poin persentase**) dibandingkan mahasiswa dengan UKT lancar (**24,7%**). Mahasiswa berstatus *debtor* juga mencatat *dropout* **62,0%** dibandingkan **28,3%** pada non-debtor (**2,19× lebih tinggi**).
-2. **Efek Proteksi Beasiswa:** Penerima beasiswa memiliki tingkat *dropout* sebesar **12,2%**, jauh lebih rendah dibandingkan mahasiswa non-beasiswa (**38,7%** — selisih **26,5 poin persentase** atau **3,18×** lebih rendah).
+1. **Kondisi Finansial:** Mahasiswa dengan pembayaran UKT menunggak mencatat tingkat *dropout* sebesar **86,6%**, sekitar **3,5× lebih tinggi** (selisih **61,8 poin persentase**) dibandingkan mahasiswa dengan UKT lancar (**24,7%**). Mahasiswa berstatus *debtor* juga mencatat *dropout* **62,0%** dibandingkan **28,3%** pada non-debtor (**2,19× lebih tinggi**).
+2. **Efek Proteksi Beasiswa:** Penerima beasiswa memiliki tingkat *dropout* sebesar **12,2%**, jauh lebih rendah dibandingkan mahasiswa non-beasiswa sebesar **38,7%** (selisih **26,5 poin persentase** atau **3,18×** lebih rendah).
 3. **Momentum Kelulusan Mata Kuliah Semester 1:** Tingkat *dropout* turun drastis sebesar **79,6 poin persentase** seiring membaiknya rasio kelulusan MK di Semester 1:
    * Lulus `0–30%` MK: **88,3%** *dropout* (`674` mahasiswa)
    * Lulus `31–60%` MK: **58,8%** *dropout* (`480` mahasiswa)
@@ -228,7 +122,7 @@ Dari total **4.424 data mahasiswa**, tercatat sebanyak **1.421 mahasiswa *dropou
 
 1. **Intervensi Finansial Proaktif (Prioritas Utama)**
    * Prioritaskan koordinasi bagian keuangan dengan mahasiswa yang menunggak UKT (`86,6%` *dropout*) atau berstatus *debtor* (`62,0%` *dropout*) untuk menawarkan skema cicilan, penundaan pembayaran, atau restrukturisasi tunggakan.
-   * Tinjau ulang kelayakan beasiswa atau bantuan biaya studi bagi mahasiswa non-beasiswa yang skor risikonya mulai menyentuh `>= 45%`.
+   * Meninjau ulang kelayakan beasiswa atau bantuan biaya studi bagi mahasiswa non-beasiswa yang skor risikonya mulai menyentuh `>= 45%`.
 
 2. **Skrining Dini di Akhir Semester 1 (*Early-Warning Workflow*)**
    * Jalankan pemindaian massal pada tab **Analisis Batch (CSV)** menggunakan mode **Deteksi Dini (Sem 1)** dan ambang prioritas awal **30%** setiap akhir semester ganjil.
