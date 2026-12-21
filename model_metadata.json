@@ -1,0 +1,178 @@
+{
+  "project": "Jaya Jaya Institut - Student Dropout Early Warning System",
+  "model_full_name": "Logistic Regression (L2, C=0.5) - Evaluasi Lengkap (Sem 1 & 2)",
+  "model_sem1_name": "Logistic Regression (L2, C=0.5) - Deteksi Dini (Sem 1 Saja)",
+  "sklearn_version": "1.6.1",
+  "cat_cols": [
+    "Marital_status",
+    "Application_mode",
+    "Course"
+  ],
+  "num_cols_full": [
+    "Application_order",
+    "Daytime_evening_attendance",
+    "Previous_qualification_grade",
+    "Admission_grade",
+    "Displaced",
+    "Educational_special_needs",
+    "Debtor",
+    "Tuition_fees_up_to_date",
+    "Gender",
+    "Scholarship_holder",
+    "Age_at_enrollment",
+    "Curricular_units_1st_sem_credited",
+    "Curricular_units_1st_sem_enrolled",
+    "Curricular_units_1st_sem_evaluations",
+    "Curricular_units_1st_sem_approved",
+    "Curricular_units_1st_sem_grade",
+    "Curricular_units_1st_sem_without_evaluations",
+    "Curricular_units_2nd_sem_credited",
+    "Curricular_units_2nd_sem_enrolled",
+    "Curricular_units_2nd_sem_evaluations",
+    "Curricular_units_2nd_sem_approved",
+    "Curricular_units_2nd_sem_grade",
+    "Curricular_units_2nd_sem_without_evaluations",
+    "Approval_rate_1st",
+    "Approval_rate_2nd",
+    "Total_enrolled",
+    "Total_approved",
+    "Total_credited",
+    "Total_without_eval",
+    "Total_evaluations",
+    "Overall_approval_rate",
+    "Zero_enrolled_flag",
+    "Avg_grade_2sems",
+    "Grade_change",
+    "Approved_change",
+    "Failed_units_1st",
+    "Failed_units_2nd",
+    "Total_failed"
+  ],
+  "num_cols_sem1": [
+    "Application_order",
+    "Daytime_evening_attendance",
+    "Previous_qualification_grade",
+    "Admission_grade",
+    "Displaced",
+    "Educational_special_needs",
+    "Debtor",
+    "Tuition_fees_up_to_date",
+    "Gender",
+    "Scholarship_holder",
+    "Age_at_enrollment",
+    "Curricular_units_1st_sem_credited",
+    "Curricular_units_1st_sem_enrolled",
+    "Curricular_units_1st_sem_evaluations",
+    "Curricular_units_1st_sem_approved",
+    "Curricular_units_1st_sem_grade",
+    "Curricular_units_1st_sem_without_evaluations",
+    "Approval_rate_1st",
+    "Failed_units_1st"
+  ],
+  "risk_thresholds": {
+    "low_max": 0.3,
+    "medium_max": 0.6,
+    "labels": [
+      "Rendah",
+      "Sedang",
+      "Tinggi"
+    ]
+  },
+  "metrics_full": {
+    "train_auc": 0.9548,
+    "cv_auc_mean": 0.9462,
+    "cv_auc_std": 0.0097,
+    "cv_f1_mean": 0.8736,
+    "test_auc": 0.9767,
+    "test_pr_auc": 0.9752,
+    "test_acc": 0.9339,
+    "test_prec": 0.9155,
+    "test_rec": 0.9155,
+    "test_f1": 0.9155,
+    "test_brier": 0.0513,
+    "recall_at_30pct": 0.9613,
+    "precision_at_30pct": 0.8223,
+    "confusion_matrix": [
+      [
+        418,
+        24
+      ],
+      [
+        24,
+        260
+      ]
+    ]
+  },
+  "metrics_sem1": {
+    "train_auc": 0.9396,
+    "cv_auc_mean": 0.9319,
+    "cv_auc_std": 0.0068,
+    "cv_f1_mean": 0.8442,
+    "test_auc": 0.9503,
+    "test_pr_auc": 0.9453,
+    "test_acc": 0.8926,
+    "test_prec": 0.8627,
+    "test_rec": 0.8627,
+    "test_f1": 0.8627,
+    "test_brier": 0.0786,
+    "recall_at_30pct": 0.9085,
+    "precision_at_30pct": 0.7771,
+    "confusion_matrix": [
+      [
+        403,
+        39
+      ],
+      [
+        39,
+        245
+      ]
+    ]
+  },
+  "course_map": {
+    "33": "Biofuel Production Technologies",
+    "171": "Animation and Multimedia Design",
+    "8014": "Social Service (evening attendance)",
+    "9003": "Agronomy",
+    "9070": "Communication Design",
+    "9085": "Veterinary Nursing",
+    "9119": "Informatics Engineering",
+    "9130": "Equinculture",
+    "9147": "Management",
+    "9238": "Social Service",
+    "9254": "Tourism",
+    "9500": "Nursing",
+    "9556": "Oral Hygiene",
+    "9670": "Advertising and Marketing Management",
+    "9773": "Journalism and Communication",
+    "9853": "Basic Education",
+    "9991": "Management (evening attendance)"
+  },
+  "marital_map": {
+    "1": "Single",
+    "2": "Married",
+    "3": "Widower",
+    "4": "Divorced",
+    "5": "Facto union",
+    "6": "Legally separated"
+  },
+  "app_mode_map": {
+    "1": "1st phase - general contingent",
+    "2": "Ordinance No. 612/93",
+    "5": "1st phase - special contingent (Azores Island)",
+    "7": "Holders of other higher courses",
+    "10": "Ordinance No. 854-B/99",
+    "15": "International student (bachelor)",
+    "16": "1st phase - special contingent (Madeira Island)",
+    "17": "2nd phase - general contingent",
+    "18": "3rd phase - general contingent",
+    "26": "Ordinance No. 533-A/99, item b2 (Different Plan)",
+    "27": "Ordinance No. 533-A/99, item b3 (Other Institution)",
+    "39": "Over 23 years old",
+    "42": "Transfer",
+    "43": "Change of course",
+    "44": "Technological specialization diploma holders",
+    "51": "Change of institution/course",
+    "53": "Short cycle diploma holders",
+    "57": "Change of institution/course (International)"
+  }
+}
