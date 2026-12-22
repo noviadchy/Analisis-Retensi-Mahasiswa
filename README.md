@@ -72,92 +72,65 @@ Dashboard **JAYA JAYA INSTITUT - Monitoring Retensi & Risiko Dropout** dibangun 
 
 ## Menjalankan Sistem Machine Learning
 
-Prototype sistem peringatan dini berbasis **Streamlit** telah dipublikasikan dan dapat diakses langsung secara daring:
+Prototype sistem deteksi dini berbasis **Streamlit** dapat langsung diakses secara online:
 
-- **Tautan Aplikasi (Live):** https://deteksi-dini-dropout-mahasiswa.streamlit.app/
+- **Tautan Aplikasi:** https://deteksi-dini-dropout-mahasiswa.streamlit.app/
 
-**Menjalankan prototype secara lokal dari folder submission:**
+**Menjalankan secara lokal (dari folder submission):**
 
 ```bash
 source .venv/bin/activate        # Windows: .venv\Scripts\activate
 streamlit run app.py
 ```
 
-**Format input dan output:**
-- **Tab Simulasi Mahasiswa (Input Individu):** form interaktif berisi status finansial/beasiswa, performa akademik Semester 1 dan Semester 2 untuk mode lengkap, serta profil/pendaftaran (tersedia 3 tombol contoh profil cepat: *Risiko Tinggi*, *Risiko Sedang*, dan *Risiko Rendah*). Input kategorikal memakai *dropdown* berlabel mudah dibaca, sedangkan kesesuaian nama dan urutan kolom divalidasi otomatis terhadap `model.feature_names_in_`. Output berupa *gauge* skor probabilitas *dropout* (`0%–100%`), kategori risiko (**Rendah `<30%`**, **Sedang `30%–59%`**, **Tinggi `>=60%`**), rekomendasi tindak lanjut kontekstual, simulasi perubahan *what-if*, serta grafik kontribusi faktor terkuat pada profil tersebut.
-- **Tab Analisis Batch (Input Massal CSV):** menerima unggahan file `.csv` berformat `data.csv` (pemisah `;` atau `,` terdeteksi otomatis) atau menggunakan tombol **Gunakan data.csv bawaan**. Output berupa 5 kartu KPI, 3 kartu ringkasan cepat, 4 grafik interaktif, tabel daftar prioritas tindak lanjut (hingga 200 baris teratas di layar dengan kotak pencarian), serta tombol **Download CSV Hasil** (`hasil_prediksi_dropout_jaya_jaya_institut.csv`).
-- **Tab Insight Model:** menyajikan ringkasan kinerja model, perbandingan mode deteksi dini vs evaluasi lengkap, grafik faktor finansial dan kelulusan MK Semester 1, grafik koefisien utama model, panduan tindak lanjut 3 tingkat risiko, serta panel detail teknis dan *confusion matrix*.
+**Fitur utama aplikasi:**
+- **Simulasi Mahasiswa (1 orang):** isi data finansial, nilai Semester 1 atau 2 untuk mode lengkap, serta profil pendaftaran. Selain itu, ada 3 tombol contoh profil cepat. Hasilnya berupa skor risiko *dropout* (`0%–100%`), label risiko (**Rendah `<30%`**, **Sedang `30%–59%`**, **Tinggi `>=60%`**), faktor paling berpengaruh, simulasi *what-if*, dan saran tindak lanjut.
+- **Analisis Batch (CSV):** unggah file `.csv` berformat `data.csv` atau klik **Gunakan data.csv bawaan** untuk memprediksi banyak mahasiswa sekaligus. Menampilkan ringkasan KPI, grafik, tabel prioritas tindak lanjut, dan tombol unduh hasil CSV.
+- **Insight Model:** menampilkan perbandingan kinerja model, faktor utama risiko *dropout*, panduan tindak lanjut, serta detail teknis (*confusion matrix*).
 
-### Model Machine Learning dan Evaluation
+### Ringkasan Model dan Evaluasi
 
-**Model terpilih:** `Logistic Regression` (regularisasi L2, `C=0.5`) dalam satu `Pipeline` (`ColumnTransformer` dengan `StandardScaler` untuk fitur numerik dan `OneHotEncoder(handle_unknown="ignore", sparse_output=False)` untuk fitur kategorikal `Marital_status`, `Application_mode`, dan `Course`).
+Sistem memakai model **Logistic Regression (L2, `C=0.5`)** yang dipilih dari 7 kandidat algoritma karena hasilnya paling stabil, mudah dijelaskan, dan tepercaya dalam memperkirakan peluang risiko. Data mahasiswa berlabel akhir ada `3.630` orang `Dropout` dan `Graduate` yang dibagi 80:20 menjadi `2.904` data latih dan `726` data uji (`442` Graduate, `284` Dropout). Sementara `794` mahasiswa `Enrolled` (masih aktif) tidak ikut dilatih karena status akhirnya belum pasti.
 
-- **Alasan pemilihan:** dibandingkan terhadap 7 kandidat (3 varian `Logistic Regression`, `Extra Trees`, `Random Forest`, dan 2 varian `Gradient Boosting`) menggunakan `5-fold Stratified Cross-Validation` pada `2.904` data latih berlabel. `Logistic Regression (C=0.5)` dipilih karena memiliki keseimbangan terbaik antara performa data uji (`Test AUC` **0,9767**), kalibrasi probabilitas (`Brier Score` **0,0513**, setara `C=0.2`), interpretabilitas koefisien, dan stabilitas generalisasi (`CV AUC` **0,9462 ± 0,0097**, selisih `Train–CV AUC` hanya **0,0086**). Sebagai pembanding, `Extra Trees (300, leaf=2)` mencatat `CV AUC` tertinggi (**0,9527**), tetapi memiliki selisih `Train–CV AUC` jauh lebih besar (**0,0451**), sedangkan `Logistic Regression (C=1.0)` hanya unggul tipis **0,0003** pada `F1-Score` (**0,9158** vs **0,9155**).
-- **Pendekatan biner vs 3-kelas:** pada *benchmark* 3-kelas menggunakan `Gradient Boosting` (885 data uji), akurasi hanya mencapai **76,61%** (`Macro F1` **0,6946**) dengan performa terendah pada kelas `Enrolled` (`F1` **0,4523** dibanding `Dropout` **0,7756** dan `Graduate` **0,8559**). Oleh karena itu, `794` mahasiswa `Enrolled` dikeluarkan dari pelatihan karena status akhirnya belum final, lalu diprediksi menggunakan model biner (`3.630` data berlabel: `2.904` latih, `726` uji, *stratified split* 80:20).
-- **Lokasi berkas model:** `model/model_dropout.joblib` (Evaluasi Lengkap Sem 1 & 2) dan `model/model_sem1_early.joblib` (Deteksi Dini Sem 1 saja), dilengkapi `model/model_metadata.json`.
+Tersedia dua versi model sesuai ketersediaan data:
+- **Evaluasi Lengkap (`model/model_dropout.joblib`):** dipakai setelah nilai **Semester 1 dan 2** keluar.
+- **Deteksi Dini (`model/model_sem1_early.joblib`):** dipakai setelah nilai **Semester 1** keluar.
 
-**Hasil evaluasi pada data uji asli (`726` mahasiswa: `442` Graduate, `284` Dropout; tanpa *resampling*), ambang `0,50`:**
+**Performa pada data uji (`726` mahasiswa, ambang standar `0,50`):**
 
-| Metrik (Kelas Dropout) | Model Utama (`Sem 1 & 2`) | Model Deteksi Dini (`Sem 1`) |
+| Metrik (Kelas Dropout) | Evaluasi Lengkap (Sem 1 & 2) | Deteksi Dini (Sem 1) |
 | :--- | :---: | :---: |
 | **5-Fold CV ROC-AUC (Data Latih)** | 0,9462 ± 0,0097 | 0,9319 ± 0,0068 |
-| **Recall** | 0,9155 | 0,8627 |
-| **Precision** | 0,9155 | 0,8627 |
-| **F1-Score** | 0,9155 | 0,8627 |
-| **ROC-AUC** | 0,9767 | 0,9503 |
-| **PR-AUC** | 0,9752 | 0,9453 |
-| **Accuracy** | 0,9339 | 0,8926 |
-| **Brier Score** | 0,0513 | 0,0786 |
+| **ROC-AUC / PR-AUC** | 0,9767 / 0,9752 | 0,9503 / 0,9453 |
+| **Accuracy** | 93,39% | 89,26% |
+| **Precision / Recall / F1-Score** | 0,9155 | 0,8627 |
+| **Brier Score** *(semakin kecil semakin baik)* | 0,0513 | 0,0786 |
 | **Confusion Matrix (`TN, FP / FN, TP`)** | `418, 24 / 24, 260` | `403, 39 / 39, 245` |
-| **Recall / Precision pada Ambang `0,30`** | 0,9613 / 0,8223 | 0,9085 / 0,7771 |
-| **Recall / Precision pada Ambang `0,60`** | 0,8803 / 0,9470 | — |
+| **Recall / Precision (Ambang `0,30`)** | 0,9613 / 0,8223 | 0,9085 / 0,7771 |
+| **Recall / Precision (Ambang `0,60`)** | 0,8803 / 0,9470 | — |
 
-**Arti metrik bagi institusi:**
-- Pada ambang `0,50`, model utama berhasil mendeteksi **260 dari 284 mahasiswa** yang benar-benar *dropout* (sekitar **9 dari 10 mahasiswa dropout**), sekaligus sekitar **9 dari 10 mahasiswa** yang ditandai berisiko memang mengalami *dropout* (`24` mahasiswa lulus ikut ditandai sebagai *false positive*, dan `24` mahasiswa *dropout* terlewat sebagai *false negative*).
-- Bila digunakan untuk skrining awal dengan ambang `0,30`, model utama menjaring sekitar **96%** (`0,9613`) kasus *dropout* dengan konsekuensi meningkatnya jumlah mahasiswa yang perlu ditinjau (`Precision` **0,8223**). Sementara model deteksi dini Semester 1 menjaring sekitar **91%** (`0,9085`) kasus *dropout* pada ambang `0,30` (`Precision` **0,7771**).
-- Skor probabilitas dipakai semata-mata sebagai **daftar prioritas bimbingan, konseling, remedial, dan evaluasi bantuan finansial**, bukan sebagai keputusan otomatis maupun sanksi akademik.
-
-**Titik waktu penggunaan model:**
-- **Model Deteksi Dini (`model_sem1_early.joblib`):** digunakan segera setelah nilai **Semester 1** tersedia (menggunakan data pendaftaran + fitur Semester 1) agar intervensi dapat dimulai sebelum mahasiswa masuk Semester 2.
-- **Model Evaluasi Lengkap (`model_dropout.joblib`):** digunakan setelah nilai **Semester 1 dan Semester 2** tersedia untuk pemetaan prioritas intervensi tahun akademik berikutnya secara lebih presisi.
-
-**Hasil prediksi mahasiswa aktif (`Enrolled`, `n = 794`, tidak ikut dilatih):**
-- **Risiko Tinggi (`>=60%`):** `318` mahasiswa (`40,05%`)
-- **Risiko Sedang (`30–60%`):** `203` mahasiswa (`25,57%`)
-- **Risiko Rendah (`<30%`):** `273` mahasiswa (`34,38%`)
-- Secara total, **521 mahasiswa (`65,62%`)** berada pada kategori risiko tinggi dan sedang yang perlu menjadi perhatian prioritas tim akademik.
-
-**Interpretasi fitur utama:**
-Fitur yang paling berkontribusi menaikkan skor prediksi *dropout* pada koefisien model mencakup kategori program studi dan jalur pendaftaran tertentu, jumlah kegagalan mata kuliah, status *debtor*, serta jumlah SKS yang dikreditkan di Semester 1. Sebaliknya, fitur yang paling berkontribusi menurunkan risiko meliputi rasio kelulusan mata kuliah, kelancaran pembayaran UKT, serta beberapa kategori program studi dan jalur pendaftaran. Nilai koefisien ini mencerminkan asosiasi statistik dalam prediksi, bukan bukti hubungan sebab-akibat.
-
-**Batasan model:**
-- **Ukuran data uji dan acuan konservatif:** evaluasi akhir dilakukan pada `726` mahasiswa data uji; karena selisih fluktuasi sampel, `CV AUC` sekitar `0,946` digunakan sebagai acuan konservatif performa model utama pada data baru.
-- **Status `Enrolled` belum final:** prediksi pada `794` mahasiswa aktif belum dapat diverifikasi terhadap hasil akhir kelulusan hingga masa studi mereka selesai.
-- **Anomali kurikulum Prodi 171:** seluruh **180 mahasiswa (4,07%)** dengan `0` MK diambil pada kedua semester berasal dari *Animation and Multimedia Design* (`Course 171`: `77` *Dropout* / `42,78%`, `75` *Graduate* / `41,67%`, `28` *Enrolled* / `15,56%`). Aplikasi memunculkan peringatan khusus agar kondisi ini diverifikasi manual ke bagian akademik.
-- **Kalibrasi ambang dan evaluasi berkala:** perbandingan ambang alternatif (`0,30` dan `0,60`) pada notebook dievaluasi di data uji, sehingga untuk penerapan operasional disarankan memvalidasi ulang ambang menggunakan validasi silang atau data angkatan baru. Model juga perlu dievaluasi dan dilatih ulang secara berkala mengikuti perubahan kurikulum maupun karakteristik mahasiswa.
+**Artinya bagi kampus:**
+- Pada ambang **50%**, model utama menangkap **260 dari 284 mahasiswa *dropout*** (~9 dari 10 kasus). Saat diturunkan ke ambang **30%** untuk skrining awal, model utama memperoleh **~96%** kasus *dropout* dan model Semester 1 sudah mendapat **~91%**.
+- Dari prediksi terhadap **794 mahasiswa aktif (`Enrolled`)**, ditemukan **318 mahasiswa risiko tinggi (`40,05%`)**, **203 risiko sedang (`25,57%`)**, dan **273 risiko rendah (`34,38%`)**—total **521 mahasiswa (`65,62%`)** perlu diprioritaskan.
 
 ---
 
 ## Conclusion
 
-Berdasarkan analisis terhadap **4.424 data historis mahasiswa**, visualisasi **Looker Studio**, dan pemodelan *machine learning*, berikut jawaban atas keempat permasalahan bisnis Jaya Jaya Institut:
+Dari analisis **4.424 data historis mahasiswa**, dashboard **Looker Studio**, dan model *machine learning*, berikut ringkasan jawaban untuk 4 permasalahan bisnis Jaya Jaya Institut:
 
-1. **Tingkat Dropout Mahasiswa:** tercatat sebanyak **1.421 mahasiswa *dropout* (`32,12%`)**, **2.209 mahasiswa lulus (`49,93%`)**, dan **794 mahasiswa masih aktif (`17,95%`)**. Artinya, hampir 1 dari 3 mahasiswa dalam dataset historis mengalami putus studi.
-2. **Faktor Utama yang Berkaitan dengan Risiko Dropout:**
-   - **Kondisi Finansial:** mahasiswa dengan UKT menunggak mencatat tingkat *dropout* **86,6%** (vs **24,7%** pada UKT lancar; sekitar **3,5×** lebih tinggi), mahasiswa berstatus *debtor* mencatat **62,0%** (vs **28,3%** pada bukan *debtor*; **2,19×**), dan mahasiswa non-beasiswa mencatat **38,7%** (vs **12,2%** pada penerima beasiswa; **3,18×** lebih tinggi).
-   - **Performa Akademik Semester Awal:** rasio kelulusan MK Semester 1 berkaitan erat dengan retensi. Mahasiswa yang hanya lulus `0–30%` MK mencatat *dropout* **88,3%** (`n = 674`), turun menjadi **58,8%** pada rentang `31–60%` (`n = 480`), **30,7%** pada rentang `61–85%` (`n = 907`), dan hanya **8,7%** pada rentang `86–100%` (`n = 2.183`). Rata-rata mata kuliah lulus mahasiswa `Dropout` pun jauh lebih rendah dari `Graduate` (`2,55` vs `6,23` di Sem 1; `1,94` vs `6,18` di Sem 2), disertai penurunan rata-rata nilai dari `7,26` ke `5,90`.
-   - **Perbedaan Antarprogram Studi dan Jadwal Kuliah:** tingkat *dropout* sangat bervariasi antarprodi—tertinggi (pada sampel cukup besar) di **Equinculture (`55,3%`)**, **Informatics Engineering (`54,1%`)**, dan **Management (evening attendance) (`50,7%`)**, dibandingkan **Nursing (`15,4%`)**. Pada prodi yang memiliki dua jadwal, kelas malam mencatat tingkat *dropout* lebih tinggi (*Management*: `50,7%` vs `35,3%`; *Social Service*: `33,0%` vs `18,3%`). *Biofuel Production Technologies* mencatat `66,7%`, tetapi hanya berjumlah `12` mahasiswa sehingga perlu interpretasi hati-hati.
-   - **Faktor Usia Saat Mendaftar:** risiko *dropout* meningkat tajam mulai usia `23–25` tahun (**43,4%** dibanding **25,9%** pada usia `20–22` tahun), memuncak di usia **26–30 tahun (`59,8%`, sekitar `2,85×` lebih tinggi dibanding usia `17–19` tahun sebesar `21,0%`)**, dan tetap di atas **50%** untuk seluruh kelompok usia `>= 26` tahun.
-   - **Profil Risiko Tertinggi:** secara keseluruhan, risiko *dropout* tertinggi berkaitan dengan kombinasi tunggakan UKT/status *debtor*, ketiadaan beasiswa, rendahnya rasio kelulusan MK di semester awal (`<= 60%`), usia masuk `>= 26` tahun, perkuliahan kelas malam, serta program studi dengan tingkat putus studi tinggi.
-3. **Visibilitas Pemantauan Terpusat:** dashboard **Looker Studio** (*JAYA JAYA INSTITUT - Monitoring Retensi & Risiko Dropout*) telah menyediakan ringkasan KPI, distribusi risiko mahasiswa aktif, perbandingan antarprodi, faktor finansial & jadwal kuliah, kelompok usia, serta performa akademik dalam satu tampilan terpadu.
-4. **Kesiapan Sistem Deteksi Dini:** model terpilih `Logistic Regression (L2, C=0.5)` mencapai `PR-AUC` **0,9752**, `ROC-AUC` **0,9767**, serta `Recall` **0,9155** pada ambang `0,50` (**0,9613** pada ambang `0,30`) untuk evaluasi lengkap Semester 1 & 2, dan `Recall` **0,9085** pada ambang `0,30` (`PR-AUC` **0,9453**) untuk deteksi dini Semester 1. Melalui prediksi pada **794 mahasiswa `Enrolled`**, teridentifikasi **318 mahasiswa berisiko tinggi** dan **203 berisiko sedang** yang dapat langsung diprioritaskan menggunakan aplikasi Streamlit di https://deteksi-dini-dropout-mahasiswa.streamlit.app/.
-
-*Catatan: Seluruh persentase dan koefisien menunjukkan keterkaitan historis pada data, bukan bukti hubungan sebab-akibat langsung.*
+1. **Tingkat *dropout* tinggi:** terdapat **1.421 mahasiswa *dropout* (`32,12%`)**, **2.209 lulus (`49,93%`)**, dan **794 masih aktif (`17,95%`)**. Artinya, hampir 1 dari 3 mahasiswa putus studi.
+2. **Faktor utama yang berkaitan dengan risiko *dropout*:**
+   - **Finansial:** UKT menunggak (`86,6%` vs `24,7%` lancar), berstatus *debtor* (`62,0%` vs `28,3%`), dan non-beasiswa (`38,7%` vs `12,2%` penerima beasiswa).
+   - **Performa akademik awal:** mahasiswa yang hanya lulus `0–30%` MK di Semester 1 mencatat *dropout* **88,3%** dibanding **8,7%** pada kelulusan `86–100%`. Rata-rata MK lulus mahasiswa `Dropout` pun jauh lebih rendah dari `Graduate` (`2,55` vs `6,23` di Sem 1 dan `1,94` vs `6,18` di Sem 2).
+   - **Program studi dan jadwal kuliah:** pada prodi bersampel cukup besar, *dropout* tertinggi ada di *Equinculture* (`55,3%`), *Informatics Engineering* (`54,1%`), dan *Management (evening attendance)* (`50,7%`), jauh di atas *Nursing* (`15,4%`). Kelas malam juga cenderung lebih tinggi daripada kelas siang (*Biofuel Production Technologies* `66,7%`, tetapi hanya `n = 12`).
+   - **Usia saat mendaftar:** risiko naik tajam mulai usia `23–25` tahun (`43,4%`) dan memuncak di usia `26–30` tahun (`59,8%`) dibanding `21,0%` pada usia `17–19` tahun, dan bertahan di atas `50%` untuk semua usia `>= 26` tahun.
+3. **Pemantauan sudah terpusat:** dashboard **JAYA JAYA INSTITUT - Monitoring Retensi & Risiko Dropout** di Looker Studio memudahkan manajemen melihat KPI, risiko mahasiswa aktif, serta perbandingan per prodi, finansial, jadwal, usia, dan nilai akademik.
+4. **Sistem deteksi dini siap dipakai:** model `Logistic Regression` mencapai `ROC-AUC` **0,9767** (`CV AUC` **0,9462**) pada evaluasi lengkap dan memperoleh **90,85%** kasus *dropout* sejak Semester 1 (ambang `0,30`). Sebanyak **521 mahasiswa aktif** berisiko tinggi/sedang kini dapat langsung dipantau lewat aplikasi Streamlit.
 
 ### Rekomendasi Action Items
 
-- **Intervensi Finansial Proaktif:** prioritaskan koordinasi antara bagian keuangan dan dosen wali bagi mahasiswa yang menunggak UKT (`86,6%` *dropout*), berstatus *debtor* (`62,0%`), atau berstatus non-beasiswa dengan skor risiko `>= 45%` untuk menawarkan skema cicilan, penundaan, restrukturisasi tunggakan, atau peninjauan ulang bantuan biaya studi.
-- **Skrining Dini Setiap Akhir Semester 1:** jalankan pemetaan massal pada tab **Analisis Batch (CSV)** menggunakan model **Deteksi Dini (Sem 1)** dengan ambang awal `30%`, agar mahasiswa dengan rasio kelulusan MK `<= 60%` atau memiliki mata kuliah tanpa evaluasi dapat segera memperoleh bimbingan sebelum memasuki Semester 2.
-- **Pendampingan Terarah pada Segmen Berisiko Tinggi:** terapkan dukungan belajar tambahan, fleksibilitas penjadwalan, dan pemantauan lebih rapat pada program studi dengan *dropout* tinggi (*Equinculture*, *Informatics Engineering*, *Management evening*), kelas malam, serta mahasiswa berusia `>= 26` tahun.
-- **Tindak Lanjut Berjenjang Sesuai 3 Tingkat Risiko:** gunakan skor risiko dari aplikasi Streamlit untuk mengatur prioritas layanan—pemantauan rutin untuk risiko **Rendah (`<30%`)**, *mentoring* preventif dan cek kesiapan biaya untuk risiko **Sedang (`30%–59%`)**, serta konseling intensif, remedial, dan opsi bantuan finansial untuk risiko **Tinggi (`>=60%`)**.
-- **Verifikasi Manual Prodi 171 & Evaluasi Ulang Berkala:** konfirmasi secara manual ke bagian akademik sebelum menindaklanjuti mahasiswa *Animation and Multimedia Design* (`Course 171`) atau data dengan `0` MK diambil, perbarui data dashboard Looker Studio secara rutin, serta jadwalkan validasi ulang ambang dan pelatihan ulang model saat hasil akhir kelulusan angkatan baru tersedia.
+- **Bantu mahasiswa bermasalah finansial lebih awal:** koordinasikan bagian keuangan dan dosen wali untuk mahasiswa menunggak UKT, berstatus *debtor*, atau non-beasiswa berisiko tinggi melalui opsi cicilan, penundaan, atau evaluasi bantuan biaya studi.
+- **Lakukan skrining rutin setiap akhir Semester 1:** jalankan tab **Analisis Batch (CSV)** dengan model **Deteksi Dini (Sem 1)** pada ambang `30%` agar mahasiswa dengan kelulusan MK `<= 60%` langsung mendapat pendampingan sebelum masuk Semester 2.
+- **Prioritaskan program studi & kelompok rentan:** berikan dukungan belajar tambahan dan jadwal yang lebih fleksibel untuk *Equinculture*, *Informatics Engineering*, *Management (evening)*, mahasiswa kelas malam, serta usia `>= 26` tahun.
+- **Terapkan tindak lanjut 3 tingkat risiko:** pemantauan rutin untuk **Rendah (`<30%`)**, *mentoring* preventif dan cek biaya untuk **Sedang (`30%–59%`)**, serta konseling intensif, remedial, dan bantuan finansial untuk **Tinggi (`>=60%`)**.
