@@ -5,10 +5,10 @@
 **Jaya Jaya Institut** merupakan institusi pendidikan tinggi yang berdiri sejak tahun 2000 dan telah mencetak banyak lulusan dengan reputasi baik di berbagai bidang. Meskipun demikian, institusi ini masih menghadapi tantangan dalam mempertahankan mahasiswa agar dapat menyelesaikan studinya tepat waktu. Data historis terkait demografi, jalur pendaftaran, performa akademik, serta status pembayaran UKT dan beasiswa sebenarnya sudah tercatat, tetapi tim akademik dan manajemen belum memiliki alat pemantauan terpusat maupun sistem peringatan dini terpadu untuk membaca pola *dropout* secara menyeluruh dan mengidentifikasi mahasiswa yang memerlukan pendampingan lebih awal.
 
 **Dampak apabila permasalahan ini tidak segera ditangani:**
-* **Reputasi institusi dan penilaian akreditasi:** tingginya mahasiswa yang putus studi berpotensi menurunkan kepercayaan calon mahasiswa, orang tua, serta pemangku kepentingan terhadap kualitas pendidikan dan capaian akreditasi.
-* **Keberlanjutan pendapatan dan efisiensi operasional:** institusi kehilangan potensi pemasukan biaya kuliah sekaligus biaya akuisisi dan layanan akademik yang telah dikeluarkan pada awal masa studi.
-* **Efektivitas program studi:** tanpa pemetaan pola putus studi antarprogram studi dan kelompok mahasiswa, pengelola jurusan kesulitan merancang perbaikan kurikulum maupun metode pembelajaran yang tepat sasaran.
-* **Beban berlebih pada dosen wali dan konseling:** tanpa prioritas berbasis data, tim akademik terpaksa bertindak reaktif saat masalah akademik atau tunggakan sudah terlambat ditangani.
+* Tingginya mahasiswa yang putus studi berpotensi menurunkan kepercayaan calon mahasiswa, orang tua, serta pemangku kepentingan terhadap kualitas pendidikan dan capaian akreditasi.
+* Institusi kehilangan potensi pemasukan biaya kuliah sekaligus biaya akuisisi dan layanan akademik yang telah dikeluarkan pada awal masa studi.
+* Tanpa pemetaan pola dropout studi antarprogram studi dan kelompok mahasiswa, pengelola jurusan kesulitan merancang perbaikan kurikulum maupun metode pembelajaran yang tepat sasaran.
+* Tanpa prioritas berbasis data, tim akademik terpaksa bertindak reaktif saat masalah akademik atau tunggakan sudah terlambat ditangani.
 
 ### Permasalahan Bisnis
 
@@ -40,7 +40,7 @@ pip install -r requirements.txt
 ```
 
 **Struktur berkas dan menjalankan ulang notebook:**
-1. Pastikan seluruh berkas submission berada di dalam satu folder proyek (termasuk `notebook.ipynb`, `app.py`, `data.csv`, `requirements.txt`, dan berkas screenshot dashboard `noviaaa-dashboard.jpg`).
+1. Pastikan seluruh berkas submission berada di dalam satu folder proyek, yaitu `notebook.ipynb`, `app.py`, `data.csv`, `student_data_clean.csv`, `requirements.txt`, berkas screenshot dashboard `noviaaa-dashboard.jpg`, berkas video analisis dashboard `noviaaa-video.mp4`).
 2. Jalankan `notebook.ipynb` melalui Google Colab atau Jupyter lokal (di dalam `.venv` yang sudah aktif) untuk mereproduksi proses EDA, evaluasi model, serta menghasilkan ulang artefak berikut:
    * `model/model_dropout.joblib` — *pipeline* model utama (data pendaftaran + Semester 1 & 2).
    * `model/model_sem1_early.joblib` — *pipeline* model deteksi dini (data pendaftaran + Semester 1 saja).
@@ -53,9 +53,9 @@ pip install -r requirements.txt
 
 ## Business Dashboard
 
-Dashboard **Student Retention Monitoring** dibangun menggunakan **Looker Studio** (berbasis dataset `data/student_data_clean.csv`) untuk membantu manajemen dan pengelola program studi memantau performa akademik serta faktor yang berkaitan dengan *dropout* secara terpusat.
+Dashboard **JAYA JAYA INSTITUT - Monitoring Retensi & Risiko Dropout** dibangun menggunakan **Looker Studio** (berbasis dataset `data/student_data_clean.csv`) untuk membantu manajemen dan pengelola program studi memantau performa akademik serta faktor yang berkaitan dengan *dropout* secara terpusat.
 
-* **Tautan Dashboard Looker Studio:** `[TEMPEL_TAUTAN_LOOKER_STUDIO_DI_SINI]`
+* **Tautan Dashboard Looker Studio:** `https://datastudio.google.com/u/0/reporting/11fed808-deb7-46bd-b68d-db424c71d9ed/page/6FlFG/edit`
 
 **Komponen dashboard dan insight utama:**
 * **KPI Utama:** menampilkan total **4.424 mahasiswa**, beserta jumlah dan proporsi per status yaitu **Graduate 2.209 (49,93%)**, **Dropout 1.421 (32,12%)**, dan **Enrolled 794 (17,95%)**.
@@ -65,8 +65,6 @@ Dashboard **Student Retention Monitoring** dibangun menggunakan **Looker Studio*
 * **Dropout Rate per Kelompok Usia:** mengungkap kecenderungan kenaikan tajam pada usia masuk yang lebih tua. Kelompok usia **17–19 tahun** mencatat *dropout* **21,0%** dan **20–22 tahun** sebesar **25,9%**, lalu meningkat ke **43,4%** pada usia **23–25 tahun**, mencapai puncak **59,8%** pada usia **26–30 tahun**, dan tetap di atas **50%** untuk seluruh kelompok usia `>= 26` tahun.
 * **Rata-Rata Performa Akademik:** membandingkan capaian Semester 1 dan Semester 2 antarstatus. Rata-rata mata kuliah lulus mahasiswa `Graduate` stabil tinggi (**6,23** di Sem 1; **6,18** di Sem 2) dengan nilai rata-rata **12,64** dan **12,70**, sementara mahasiswa `Enrolled` berada di **4,32** dan **4,06** (nilai **11,13** dan **11,12**). Sebaliknya, mahasiswa `Dropout` hanya lulus rata-rata **2,55** MK (Sem 1) dan **1,94** MK (Sem 2) dengan penurunan nilai rata-rata dari **7,26** ke **5,90**.
 * **Filter Interaktif:** memudahkan manajemen menyaring tampilan berdasarkan dimensi seperti program studi dan jadwal kuliah (*Daytime* / *Evening*) untuk mengevaluasi segmen spesifik.
-
-![Dashboard Student Retention Monitoring](noviaaa-dashboard.jpg)
 
 ---
 
