@@ -43,12 +43,12 @@ pip install -r requirements.txt
 1. Pastikan seluruh berkas submission berada dalam satu folder proyek: `notebook.ipynb`, `app.py`, `data.csv`, `student_data_clean.csv`, `requirements.txt`, folder `model/` (`model_dropout.joblib`, `model_sem1_early.joblib`, `model_metadata.json`), `noviaaa-dashboard.jpg`, `noviaaa-video.mp4`, dan `Link Dashboard, GitHub, dan Streamlit.txt`.
 2. **Menjalankan notebook (tahap EDA & pelatihan model):**
    - Jika menggunakan **Google Colab**, unggah (`upload`) file `data.csv` terlebih dahulu ke root direktori sesi Colab (atau ke folder `data/data.csv`). Jika menggunakan **Jupyter lokal**, pastikan `data.csv` berada sejajar dengan `notebook.ipynb` di dalam `.venv` yang sudah aktif.
-   - Jalankan seluruh sel `notebook.ipynb` dari awal hingga akhir untuk mereproduksi proses EDA, evaluasi model, serta menghasilkan ulang artefak berikut:
-     - `model/model_dropout.joblib` — *pipeline* model utama (data pendaftaran + Semester 1 & 2).
-     - `model/model_sem1_early.joblib` — *pipeline* model deteksi dini (data pendaftaran + Semester 1 saja).
-     - `model/model_metadata.json` — metadata fitur, pemetaan label kategori, dan ringkasan metrik evaluasi.
-     - `data/student_data_clean.csv` — dataset bersih lengkap dengan hasil segmentasi risiko mahasiswa aktif (pada folder submission diletakkan di root sebagai `student_data_clean.csv`).
-3. **Membangun Business Dashboard:** gunakan `student_data_clean.csv` sebagai sumber data di **Looker Studio**, lalu atur akses berbagi menjadi publik (*Anyone with the link can view*).
+   - Jalankan seluruh sel `notebook.ipynb` dari awal hingga akhir untuk memproses alur EDA, evaluasi model, serta menghasilkan ulang file berikut:
+     - `model/model_dropout.joblib`: *pipeline* model utama (data pendaftaran + Semester 1 & 2).
+     - `model/model_sem1_early.joblib`: *pipeline* model deteksi dini (data pendaftaran + Semester 1 saja).
+     - `model/model_metadata.json`: metadata fitur, pemetaan label kategori, dan ringkasan metrik evaluasi.
+     - `data/student_data_clean.csv`: dataset bersih lengkap dengan hasil segmentasi risiko mahasiswa aktif.
+3. **Membangun Business Dashboard:** menggunakan `student_data_clean.csv` sebagai sumber data di **Looker Studio**.
 4. **Deployment Prototype:** setelah artefak di folder `model/` tersedia, unggah `app.py`, `requirements.txt`, `data.csv`, dan folder `model/` ke repositori GitHub, lalu hubungkan ke **Streamlit Community Cloud** (atau jalankan secara lokal dengan langkah pada bagian **Menjalankan Sistem Machine Learning**). Aplikasi `app.py` sudah dilengkapi deteksi otomatis untuk mencari berkas model di subfolder `model/` terlebih dahulu, lalu di root folder.
 
 ---
@@ -57,15 +57,15 @@ pip install -r requirements.txt
 
 Dashboard **JAYA JAYA INSTITUT - Monitoring Retensi & Risiko Dropout** dibangun menggunakan **Looker Studio** (berbasis dataset `student_data_clean.csv`) untuk membantu manajemen dan pengelola program studi memantau performa akademik serta faktor yang berkaitan dengan *dropout* secara terpusat.
 
-- **Tautan Dashboard Looker Studio:** [Jaya Jaya Institut - Monitoring Retensi & Risiko Dropout]([TEMPEL_LINK_PUBLIK_LOOKER_STUDIO_DI_SINI](https://datastudio.google.com/reporting/11fed808-deb7-46bd-b68d-db424c71d9ed))
+- **Tautan Dashboard Looker Studio:** [Jaya Jaya Institut - Monitoring Retensi & Risiko Dropout](https://datastudio.google.com/reporting/11fed808-deb7-46bd-b68d-db424c71d9ed).
 
 **Komponen dashboard dan insight utama:**
-- **KPI Utama:** menampilkan total **4.424 mahasiswa**, beserta jumlah dan proporsi per status yaitu **Graduate 2.209 (49,93%)**, **Dropout 1.421 (32,12%)**, dan **Enrolled 794 (17,95%)**, serta jumlah mahasiswa aktif berisiko tinggi sebanyak **318 mahasiswa (40,05%)**.
-- **Tingkat Dropout per Program Studi:** memperlihatkan perbedaan yang lebar antarprodi. Di luar *Biofuel Production Technologies* yang memiliki sampel sangat kecil (`66,7%`, `n = 12`), tingkat *dropout* tertinggi terdapat pada **Equinculture (`55,3%`, `n = 141`)**, **Informatics Engineering (`54,1%`, `n = 170`)**, dan **Management (evening attendance) (`50,7%`, `n = 268`)**, jauh dibandingkan **Nursing (`15,4%`, `n = 766`)**. Pada prodi sejenis, kelas malam juga mencatat *dropout* lebih tinggi dibanding kelas reguler (*Management*: `50,7%` vs `35,3%`; *Social Service*: `33,0%` vs `18,3%`).
+- **KPI Utama:** menampilkan total **4.424 mahasiswa**, beserta proporsi per status yaitu **Graduate (49,93%)**, **Dropout (32,12%)**, dan **Enrolled (17,95%)**, serta jumlah mahasiswa aktif berisiko tinggi sebanyak **318 mahasiswa (40,05%)**.
+- - **Tingkat Dropout per Program Studi:** menampilkan 8 program studi dengan tingkat *dropout* tertinggi pada visualisasi utama, yaitu *Biofuel Production Technologies* (`66,7%`), *Equinculture* (`55,3%`), *Informatics Engineering* (`54,1%`), *Management (evening attendance)* (`50,7%`), *Basic Education* (`44,3%`), *Agronomy* (`41,0%`), *Oral Hygiene* (`38,4%`), dan *Animation and Multimedia Design* (`38,1%`). *(Catatan dari hasil EDA pada `notebook.ipynb`: Biofuel Production Technologies hanya memiliki sampel kecil sebanyak 12 mahasiswa, program studi dengan dropout terendah adalah Nursing sebesar `15,4%`, dan kelas malam mencatat dropout lebih tinggi dibanding kelas reguler pada Management `50,7%` vs `35,3%` serta Social Service `33,0%` vs `18,3%`.)*
 - **Distribusi Risiko Mahasiswa Aktif (`Enrolled`):** memetakan hasil prediksi model utama terhadap **794 mahasiswa aktif**, yaitu **318 mahasiswa risiko tinggi (`>=60%`, 40,05%)**, **203 risiko sedang (`30–60%`, 25,57%)**, dan **273 risiko rendah (`<30%`, 34,38%)**.
-- **Proporsi Status Berdasarkan Faktor Finansial & Jadwal Kuliah:** menunjukkan bahwa mahasiswa dengan pembayaran UKT menunggak mencatat *dropout* **86,6%** (vs lancar **24,7%**), status utang (*Debtor*) **62,0%** (vs bukan *debtor* **28,3%**), non-beasiswa **38,7%** (vs penerima beasiswa **12,2%**), dan kelas malam **42,9%** (vs kelas siang **30,8%**).
+- **Proporsi Status Berdasarkan Faktor Finansial & Jadwal Kuliah:** menunjukkan bahwa mahasiswa dengan pembayaran UKT menunggak mencatat *dropout* **86,6%** dibandingkan lancar **24,7%**, status utang (*Debtor*) **62,0%** vs bukan *debtor* **28,3%**, non-beasiswa **38,7%** vs penerima beasiswa **12,2%**, dan kelas malam **42,9%** vs kelas siang **30,8%**.
 - **Dropout Rate per Kelompok Usia:** mengungkap kecenderungan kenaikan tajam pada usia masuk yang lebih tua. Kelompok usia **17–19 tahun** mencatat *dropout* **21,0%** dan **20–22 tahun** sebesar **25,9%**, lalu meningkat ke **43,4%** pada usia **23–25 tahun**, mencapai puncak **59,8%** pada usia **26–30 tahun**, dan tetap di atas **50%** untuk seluruh kelompok usia `>= 26` tahun.
-- **Rata-Rata Performa Akademik (Sem 1 & 2):** membandingkan capaian Semester 1 dan Semester 2 antarstatus. Rata-rata mata kuliah lulus mahasiswa `Graduate` stabil tinggi (**6,23** di Sem 1; **6,18** di Sem 2) dengan nilai rata-rata **12,64** dan **12,70**, sementara mahasiswa `Enrolled` berada di **4,32** dan **4,06** (nilai **11,13** dan **11,12**). Sebaliknya, mahasiswa `Dropout` hanya lulus rata-rata **2,55** MK (Sem 1) dan **1,94** MK (Sem 2) dengan penurunan nilai rata-rata dari **7,26** ke **5,90**.
+- **Rata-Rata Performa Akademik (Sem 1 & 2):** membandingkan capaian Semester 1 dan Semester 2 antarstatus. Rata-rata mata kuliah lulus mahasiswa `Graduate` stabil tinggi (**6,23** di Sem 1 dan **6,18** di Sem 2) dengan nilai rata-rata **12,64** dan **12,70**, sementara mahasiswa `Enrolled` berada di **4,32** dan **4,06** (nilai **11,13** dan **11,12**). Sebaliknya, mahasiswa `Dropout` hanya lulus rata-rata **2,55** MK (Sem 1) dan **1,94** MK (Sem 2) dengan penurunan nilai rata-rata dari **7,26** ke **5,90**.
 - **Filter Interaktif:** memudahkan manajemen menyaring tampilan berdasarkan **Program Studi**, **Status**, **Jadwal** (*Kelas Siang* / *Kelas Malam*), dan **Kelompok Usia** untuk mengevaluasi segmen spesifik.
 
 ---
@@ -84,12 +84,9 @@ streamlit run app.py
 ```
 
 **Format input dan output:**
-- **Tab Simulasi Mahasiswa (Input Individu):** form interaktif berisi status finansial/beasiswa, performa akademik Semester 1 (dan Semester 2 untuk mode lengkap), serta profil/pendaftaran (tersedia 3 tombol contoh profil cepat: *Risiko Tinggi*, *Risiko Sedang*, dan *Risiko Rendah*). Input kategorikal memakai *dropdown* berlabel mudah dibaca, sedangkan kesesuaian nama dan urutan kolom divalidasi otomatis terhadap `model.feature_names_in_`. Output berupa *gauge* skor probabilitas *dropout* (`0%–100%`), kategori risiko (**Rendah `<30%`**, **Sedang `30%–59%`**, **Tinggi `>=60%`**), rekomendasi tindak lanjut kontekstual, simulasi perubahan *what-if*, serta grafik kontribusi faktor terkuat pada profil tersebut.
+- **Tab Simulasi Mahasiswa (Input Individu):** form interaktif berisi status finansial/beasiswa, performa akademik Semester 1 dan Semester 2 untuk mode lengkap, serta profil/pendaftaran (tersedia 3 tombol contoh profil cepat: *Risiko Tinggi*, *Risiko Sedang*, dan *Risiko Rendah*). Input kategorikal memakai *dropdown* berlabel mudah dibaca, sedangkan kesesuaian nama dan urutan kolom divalidasi otomatis terhadap `model.feature_names_in_`. Output berupa *gauge* skor probabilitas *dropout* (`0%–100%`), kategori risiko (**Rendah `<30%`**, **Sedang `30%–59%`**, **Tinggi `>=60%`**), rekomendasi tindak lanjut kontekstual, simulasi perubahan *what-if*, serta grafik kontribusi faktor terkuat pada profil tersebut.
 - **Tab Analisis Batch (Input Massal CSV):** menerima unggahan file `.csv` berformat `data.csv` (pemisah `;` atau `,` terdeteksi otomatis) atau menggunakan tombol **Gunakan data.csv bawaan**. Output berupa 5 kartu KPI, 3 kartu ringkasan cepat, 4 grafik interaktif, tabel daftar prioritas tindak lanjut (hingga 200 baris teratas di layar dengan kotak pencarian), serta tombol **Download CSV Hasil** (`hasil_prediksi_dropout_jaya_jaya_institut.csv`).
 - **Tab Insight Model:** menyajikan ringkasan kinerja model, perbandingan mode deteksi dini vs evaluasi lengkap, grafik faktor finansial dan kelulusan MK Semester 1, grafik koefisien utama model, panduan tindak lanjut 3 tingkat risiko, serta panel detail teknis dan *confusion matrix*.
-
-**Ringkasan deployment Streamlit Community Cloud:**
-Aplikasi di-deploy melalui GitHub repositori `analisis-retensi-mahasiswa` (branch `main`, *main file path* `app.py`) dengan versi library dipin di `requirements.txt` (termasuk `scikit-learn==1.6.1` agar sesuai dengan berkas `.joblib`). Pembaruan dilakukan dengan mengunggah perubahan ke branch `main`, lalu memilih *Reboot app* di Streamlit Community Cloud jika diperlukan.
 
 ### Model Machine Learning dan Evaluation
 
