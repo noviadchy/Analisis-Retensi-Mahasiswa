@@ -13,9 +13,7 @@ import plotly.express as px
 import plotly.graph_objects as go
 import streamlit as st
 
-# ==============================================================================
 # KONFIGURASI PATH & DETEKSI OTOMATIS STRUKTUR FOLDER
-# ==============================================================================
 BASE_DIR = Path(__file__).resolve().parent
 REQUIRED_MODEL_FILES = (
     "model_dropout.joblib",
@@ -49,9 +47,7 @@ st.set_page_config(
     initial_sidebar_state="collapsed",
 )
 
-# ==============================================================================
-# PALET WARNA & STYLING CSS (RAPI, BERSIH, RESPONSIF DESKTOP & MOBILE)
-# ==============================================================================
+# PALET WARNA & STYLING CSS 
 COLOR_LOW = "#0F9D8A"
 COLOR_MED = "#D97706"
 COLOR_HIGH = "#DC2626"
@@ -238,9 +234,7 @@ button[data-baseweb="tab"] {
 st.markdown(CUSTOM_CSS, unsafe_allow_html=True)
 
 
-# ==============================================================================
-# HELPER KOMPATIBILITAS STREAMLIT (BEBAS WARNING DEPRECATION)
-# ==============================================================================
+# HELPER KOMPATIBILITAS STREAMLIT
 def _supports_param(func, param_name: str) -> bool:
     try:
         return param_name in inspect.signature(func).parameters
@@ -336,9 +330,7 @@ def shorten_label(text: str, max_len: int = 34) -> str:
     return text if len(text) <= max_len else text[: max_len - 1].rstrip() + "…"
 
 
-# ==============================================================================
 # PEMUATAN MODEL & DATA HISTORIS
-# ==============================================================================
 @st.cache_resource
 def load_artifacts(model_dir_str: str):
     model_dir = Path(model_dir_str)
@@ -457,9 +449,7 @@ def compute_historical_summary(csv_path_str: str | None) -> dict:
         return fallback
 
 
-# ==============================================================================
-# FEATURE ENGINEERING, REKOMENDASI & INTERPRETASI MODEL
-# ==============================================================================
+# FEATURE ENGINEERING, VALIDASI FITUR, REKOMENDASI & INTERPRETASI MODEL
 def engineer_features(data: pd.DataFrame) -> pd.DataFrame:
     d = data.copy()
     d["Approval_rate_1st"] = np.where(
@@ -503,6 +493,18 @@ def engineer_features(data: pd.DataFrame) -> pd.DataFrame:
     )
     d["Total_failed"] = d["Failed_units_1st"] + d["Failed_units_2nd"]
     return d
+
+
+def get_expected_features(model, fallback_cols: list[str]) -> list[str]:
+    """Ambil nama dan urutan fitur asli dari `model.feature_names_in_` bila tersedia."""
+    if hasattr(model, "feature_names_in_"):
+        return list(model.feature_names_in_)
+    return list(fallback_cols)
+
+
+def validate_feature_columns(df: pd.DataFrame, expected_cols: list[str]) -> list[str]:
+    """Kembalikan daftar fitur yang dibutuhkan model tetapi tidak ditemukan di DataFrame."""
+    return [col for col in expected_cols if col not in df.columns]
 
 
 def classify_risk(prob: float) -> tuple[str, str, str, str]:
@@ -671,9 +673,7 @@ def compute_what_if(row: dict, base_prob: float, model, feat_cols: list[str], is
     return scenarios[:4]
 
 
-# ==============================================================================
-# BUILDER GRAFIK PLOTLY (RAPI, MODERN, TOOLTIP BAHASA INDONESIA)
-# ==============================================================================
+# BUILDER GRAFIK PLOTLY 
 def make_gauge(prob: float) -> go.Figure:
     tier, bar_col, _, _ = classify_risk(prob)
     pct = prob * 100.0
@@ -762,9 +762,7 @@ def make_confusion_heatmap(cm: list[list[int]], title: str) -> go.Figure:
     return fig
 
 
-# ==============================================================================
-# PRESET PROFIL SIMULASI (TERUJI TERHADAP MODEL AKTUAL)
-# ==============================================================================
+# PRESET PROFIL SIMULASI
 PRESETS = {
     "high": {
         "course": "9147", "app_mode": "1", "marital": "1", "order": 1,
@@ -818,9 +816,7 @@ def apply_preset(name: str, course_codes: list[str], app_codes: list[str], marit
         st.toast(f"Contoh profil {label_map[name]} dimuat.")
 
 
-# ==============================================================================
-# MUAT MODEL
-# ==============================================================================
+# MUAT MODEL & CEK KESESUAIAN FITUR
 try:
     model_full, model_sem1, metadata = load_artifacts(str(MODEL_DIR))
 except Exception as exc:
@@ -831,6 +827,22 @@ except Exception as exc:
     )
     st.stop()
 
+meta_full_cols = metadata["cat_cols"] + metadata["num_cols_full"]
+meta_sem1_cols = metadata["cat_cols"] + metadata["num_cols_sem1"]
+expected_full_cols = get_expected_features(model_full, meta_full_cols)
+expected_sem1_cols = get_expected_features(model_sem1, meta_sem1_cols)
+
+if set(expected_full_cols) != set(meta_full_cols):
+    st.warning(
+        "Peringatan: daftar fitur pada `model_dropout.joblib` (`feature_names_in_`) "
+        "berbeda dengan `model_metadata.json`. Aplikasi mengikuti `feature_names_in_`."
+    )
+if set(expected_sem1_cols) != set(meta_sem1_cols):
+    st.warning(
+        "Peringatan: daftar fitur pada `model_sem1_early.joblib` (`feature_names_in_`) "
+        "berbeda dengan `model_metadata.json`. Aplikasi mengikuti `feature_names_in_`."
+    )
+
 course_map = metadata["course_map"]
 marital_map = metadata["marital_map"]
 app_mode_map = metadata["app_mode_map"]
@@ -840,9 +852,7 @@ app_codes = sorted(app_mode_map.keys(), key=lambda k: int(k))
 
 init_sim_state(course_codes, app_codes, marital_codes)
 
-# ==============================================================================
-# HERO HEADER (TERPUSAT & RAPI)
-# ==============================================================================
+# HERO HEADER
 HERO_HTML = (
     '<div class="hero-wrap">'
     '<div class="hero-badge">JAYA JAYA INSTITUT · SISTEM PERINGATAN DINI</div>'
@@ -860,9 +870,7 @@ tab_sim, tab_batch, tab_insight = st.tabs([
     "Insight Model",
 ])
 
-# ==============================================================================
-# TAB 1: SIMULASI MAHASISWA (REAKTIF & INTERAKTIF)
-# ==============================================================================
+# TAB 1: SIMULASI MAHASISWA 
 with tab_sim:
     top_l, top_r = cols_aligned([1.15, 1.35], valign="center", gap="medium")
     with top_l:
@@ -1047,77 +1055,83 @@ with tab_sim:
     }
 
     active_model = model_full if is_full else model_sem1
-    feat_cols = metadata["cat_cols"] + (metadata["num_cols_full"] if is_full else metadata["num_cols_sem1"])
+    expected_cols = expected_full_cols if is_full else expected_sem1_cols
     x_fe = engineer_features(pd.DataFrame([row_in]))
-    x_model = x_fe[feat_cols]
-    prob = float(active_model.predict_proba(x_model)[0, 1])
-    tier, tier_col, bg_col, border_col = classify_risk(prob)
-    recs = tailored_recommendations(row_in, prob, is_full)
-    whatifs = compute_what_if(row_in, prob, active_model, feat_cols, is_full)
-    contrib_df = get_top_contributions(active_model, x_model, metadata, top_n=4)
+    missing_feats = validate_feature_columns(x_fe, expected_cols)
 
     with col_out:
-        if row_in["Course"] == 171 or (
-            row_in["Curricular_units_1st_sem_enrolled"] == 0
-            and (not is_full or row_in["Curricular_units_2nd_sem_enrolled"] == 0)
-        ):
-            st.warning(
-                "Catatan khusus: Prodi Animation & Multimedia Design (kode 171) atau kondisi 0 MK diambil "
-                "memiliki pola kurikulum berbeda pada data historis. Verifikasi hasil secara manual bersama bagian akademik."
+        if missing_feats:
+            st.error(
+                "Ketidaksesuaian fitur antara form input dan `model.feature_names_in_`: "
+                f"{missing_feats}. Pastikan seluruh fitur yang dilatih di notebook tersedia di `app.py`."
             )
-        if row_in["Curricular_units_1st_sem_approved"] > row_in["Curricular_units_1st_sem_enrolled"] + row_in["Curricular_units_1st_sem_credited"]:
-            st.caption("Info input: Jumlah MK Lulus Sem 1 melebihi MK Diambil + Konversi. Pastikan angka sudah sesuai.")
+        else:
+            x_model = x_fe[expected_cols]
+            prob = float(active_model.predict_proba(x_model)[0, 1])
+            tier, tier_col, bg_col, border_col = classify_risk(prob)
+            recs = tailored_recommendations(row_in, prob, is_full)
+            whatifs = compute_what_if(row_in, prob, active_model, expected_cols, is_full)
+            contrib_df = get_top_contributions(active_model, x_model, metadata, top_n=4)
 
-        with st.container(border=True):
-            show_chart(make_gauge(prob), key="sim_gauge")
-
-            rec_html = "".join(f'<li style="margin-bottom:0.2rem;">{esc(t)}</li>' for t in recs)
-            st.markdown(
-                f'<div class="risk-banner" style="--bg-col:{bg_col};--border-col:{border_col};--pill-col:{tier_col};">'
-                f'<div class="risk-pill">KATEGORI RISIKO {tier.upper()}</div>'
-                f'<p class="risk-advice"><strong>Langkah yang disarankan:</strong></p>'
-                f'<ul style="margin:0.32rem 0 0 1.1rem;padding:0;font-size:0.85rem;color:#1E293B;line-height:1.45;">{rec_html}</ul>'
-                f"</div>",
-                unsafe_allow_html=True,
-            )
-
-            st.markdown("**Simulasi Cepat: Dampak Perubahan**")
-            if whatifs:
-                w_cols = st.columns(2)
-                for idx, sc in enumerate(whatifs):
-                    delta_pp = sc["delta"] * 100.0
-                    d_col = COLOR_LOW if delta_pp < 0 else COLOR_HIGH
-                    sign = "" if delta_pp < 0 else "+"
-                    with w_cols[idx % 2]:
-                        st.markdown(
-                            f'<div class="whatif-card">'
-                            f'<div class="whatif-title">{esc(sc["title"])}</div>'
-                            f'<div class="whatif-delta" style="color:{d_col};">{sign}{delta_pp:.1f} pp</div>'
-                            f'<div class="whatif-sub">Menjadi {fmt_pct_id(sc["new_prob"])}</div>'
-                            f"</div>",
-                            unsafe_allow_html=True,
-                        )
-            else:
-                st.caption("Profil saat ini sudah berada pada kondisi finansial dan akademik yang relatif optimal.")
-
-        with st.container(border=True):
-            if not contrib_df.empty:
-                show_chart(
-                    make_diverging_bar(
-                        contrib_df,
-                        value_col="score",
-                        title="Faktor Terkuat pada Profil Ini",
-                        x_label="Kiri: Menurunkan Risiko  |  Kanan: Menaikkan Risiko",
-                        height=280,
-                    ),
-                    key="sim_contrib_bar",
+            if row_in["Course"] == 171 or (
+                row_in["Curricular_units_1st_sem_enrolled"] == 0
+                and (not is_full or row_in["Curricular_units_2nd_sem_enrolled"] == 0)
+            ):
+                st.warning(
+                    "Catatan khusus: Prodi Animation & Multimedia Design (kode 171) atau kondisi 0 MK diambil "
+                    "memiliki pola kurikulum berbeda pada data historis. Verifikasi hasil secara manual bersama bagian akademik."
                 )
-            else:
-                st.caption("Belum ada faktor dominan yang menonjol pada kombinasi input ini.")
+            if row_in["Curricular_units_1st_sem_approved"] > row_in["Curricular_units_1st_sem_enrolled"] + row_in["Curricular_units_1st_sem_credited"]:
+                st.caption("Info input: Jumlah MK Lulus Sem 1 melebihi MK Diambil + Konversi. Pastikan angka sudah sesuai.")
 
-# ==============================================================================
-# TAB 2: ANALISIS BATCH (UPLOAD CSV ATAU MUAT data.csv BAWAAN)
-# ==============================================================================
+            with st.container(border=True):
+                show_chart(make_gauge(prob), key="sim_gauge")
+
+                rec_html = "".join(f'<li style="margin-bottom:0.2rem;">{esc(t)}</li>' for t in recs)
+                st.markdown(
+                    f'<div class="risk-banner" style="--bg-col:{bg_col};--border-col:{border_col};--pill-col:{tier_col};">'
+                    f'<div class="risk-pill">KATEGORI RISIKO {tier.upper()}</div>'
+                    f'<p class="risk-advice"><strong>Langkah yang disarankan:</strong></p>'
+                    f'<ul style="margin:0.32rem 0 0 1.1rem;padding:0;font-size:0.85rem;color:#1E293B;line-height:1.45;">{rec_html}</ul>'
+                    f"</div>",
+                    unsafe_allow_html=True,
+                )
+
+                st.markdown("**Simulasi Cepat: Dampak Perubahan**")
+                if whatifs:
+                    w_cols = st.columns(2)
+                    for idx, sc in enumerate(whatifs):
+                        delta_pp = sc["delta"] * 100.0
+                        d_col = COLOR_LOW if delta_pp < 0 else COLOR_HIGH
+                        sign = "" if delta_pp < 0 else "+"
+                        with w_cols[idx % 2]:
+                            st.markdown(
+                                f'<div class="whatif-card">'
+                                f'<div class="whatif-title">{esc(sc["title"])}</div>'
+                                f'<div class="whatif-delta" style="color:{d_col};">{sign}{delta_pp:.1f} pp</div>'
+                                f'<div class="whatif-sub">Menjadi {fmt_pct_id(sc["new_prob"])}</div>'
+                                f"</div>",
+                                unsafe_allow_html=True,
+                            )
+                else:
+                    st.caption("Profil saat ini sudah berada pada kondisi finansial dan akademik yang relatif optimal.")
+
+            with st.container(border=True):
+                if not contrib_df.empty:
+                    show_chart(
+                        make_diverging_bar(
+                            contrib_df,
+                            value_col="score",
+                            title="Faktor Terkuat pada Profil Ini",
+                            x_label="Kiri: Menurunkan Risiko  |  Kanan: Menaikkan Risiko",
+                            height=280,
+                        ),
+                        key="sim_contrib_bar",
+                    )
+                else:
+                    st.caption("Belum ada faktor dominan yang menonjol pada kombinasi input ini.")
+
+# TAB 2: ANALISIS BATCH (UPLOAD CSV ATAU MUAT data.csv)
 with tab_batch:
     st.markdown('<div class="section-heading">Analisis Risiko Massal</div>', unsafe_allow_html=True)
     st.markdown(
@@ -1215,11 +1229,11 @@ with tab_batch:
         if is_batch_full:
             required_cols = required_base + sem2_cols
             b_model = model_full
-            b_cols = metadata["cat_cols"] + metadata["num_cols_full"]
+            b_expected_cols = expected_full_cols
         else:
             required_cols = required_base
             b_model = model_sem1
-            b_cols = metadata["cat_cols"] + metadata["num_cols_sem1"]
+            b_expected_cols = expected_sem1_cols
 
         missing = [c for c in required_cols if c not in raw_df.columns]
         if missing:
@@ -1231,309 +1245,314 @@ with tab_batch:
                     work_df[col] = 0
 
             fe_df = engineer_features(work_df)
-            probs = b_model.predict_proba(fe_df[b_cols])[:, 1]
-
-            out_df = raw_df.copy()
-            out_df["Program_Studi"] = map_course_series(out_df["Course"], course_map)
-            out_df["Probabilitas_Dropout"] = np.round(probs, 4)
-            out_df["Skor_Risiko_Pct"] = np.round(probs * 100.0, 1)
-            out_df["Kategori_Risiko"] = pd.cut(
-                probs,
-                bins=[-0.01, 0.30, 0.60, 1.01],
-                labels=["Rendah", "Sedang", "Tinggi"],
-            ).astype(str)
-            out_df["Rasio_Lulus_MK"] = np.round(
-                (fe_df["Overall_approval_rate"] if is_batch_full else fe_df["Approval_rate_1st"]) * 100.0,
-                1,
-            )
-            out_df["Status_UKT"] = np.where(out_df["Tuition_fees_up_to_date"] == 1, "Lancar", "Menunggak")
-
-            filt_df = out_df[out_df["Kategori_Risiko"].isin(risk_filter)].copy()
-            if course_filter:
-                filt_df = filt_df[filt_df["Program_Studi"].isin(course_filter)].copy()
-
-            st.caption(
-                f"Sumber data: **{source_name}** · Menampilkan **{len(filt_df):,}** dari {len(out_df):,} mahasiswa."
-                .replace(",", ".")
-            )
-
-            n_filt = len(filt_df)
-            n_high = int((filt_df["Kategori_Risiko"] == "Tinggi").sum()) if n_filt else 0
-            n_alert = int((filt_df["Skor_Risiko_Pct"] >= alert_thr).sum()) if n_filt else 0
-            n_low = int((filt_df["Kategori_Risiko"] == "Rendah").sum()) if n_filt else 0
-            avg_risk = float(filt_df["Probabilitas_Dropout"].mean()) if n_filt else 0.0
-
-            k1, k2, k3, k4, k5 = st.columns(5)
-            k1.markdown(render_kpi_card("Total Mahasiswa", f"{n_filt:,}".replace(",", "."), "Sesuai filter aktif", COLOR_ACCENT), unsafe_allow_html=True)
-            k2.markdown(render_kpi_card("Risiko Tinggi", f"{n_high:,}".replace(",", "."), "Skor >= 60% (segera tindak)", COLOR_HIGH), unsafe_allow_html=True)
-            k3.markdown(
-                render_kpi_card(
-                    f"Perlu Alert (>={alert_thr}%)",
-                    f"{n_alert:,}".replace(",", "."),
-                    fmt_pct_id(n_alert / n_filt) if n_filt else "0%",
-                    COLOR_MED,
-                ),
-                unsafe_allow_html=True,
-            )
-            k4.markdown(render_kpi_card("Risiko Rendah", f"{n_low:,}".replace(",", "."), "Skor < 30% (pantau rutin)", COLOR_LOW), unsafe_allow_html=True)
-            k5.markdown(render_kpi_card("Rata-Rata Risiko", fmt_pct_id(avg_risk), "Rata-rata skor kelompok", "#475569"), unsafe_allow_html=True)
-
-            if n_filt > 0:
-                st.markdown('<div class="section-heading">Ringkasan Cepat Data Terfilter</div>', unsafe_allow_html=True)
-                ins1, ins2, ins3 = st.columns(3)
-
-                hr_only = filt_df[filt_df["Kategori_Risiko"] == "Tinggi"]
-                if not hr_only.empty:
-                    top_p = hr_only["Program_Studi"].value_counts()
-                    top_p_name = str(top_p.index[0])
-                    top_p_cnt = int(top_p.iloc[0])
-                    ukt_share = float((hr_only["Tuition_fees_up_to_date"] == 0).mean())
-                else:
-                    top_p_name, top_p_cnt, ukt_share = "-", 0, 0.0
-
-                c171_cnt = int((pd.to_numeric(filt_df["Course"], errors="coerce") == 171).sum())
-                ins1.markdown(
-                    render_insight_card(
-                        "Prodi Beban Risiko Tertinggi",
-                        f"{top_p_cnt} mahasiswa" if top_p_cnt else "0 mahasiswa",
-                        f"{top_p_name} memiliki jumlah mahasiswa risiko tinggi terbanyak." if top_p_cnt else "Tidak ada kategori risiko tinggi pada filter ini.",
-                        COLOR_HIGH,
-                    ),
-                    unsafe_allow_html=True,
+            missing_model_feats = validate_feature_columns(fe_df, b_expected_cols)
+            if missing_model_feats:
+                st.error(
+                    "Ketidaksesuaian fitur antara data batch dan `model.feature_names_in_`: "
+                    f"{missing_model_feats}"
                 )
-                ins2.markdown(
-                    render_insight_card(
-                        "Tunggakan UKT di Risiko Tinggi",
-                        fmt_pct_id(ukt_share),
-                        "Proporsi mahasiswa risiko tinggi yang pembayaran UKT-nya menunggak.",
+            else:
+                probs = b_model.predict_proba(fe_df[b_expected_cols])[:, 1]
+
+                out_df = raw_df.copy()
+                out_df["Program_Studi"] = map_course_series(out_df["Course"], course_map)
+                out_df["Probabilitas_Dropout"] = np.round(probs, 4)
+                out_df["Skor_Risiko_Pct"] = np.round(probs * 100.0, 1)
+                out_df["Kategori_Risiko"] = pd.cut(
+                    probs,
+                    bins=[-0.01, 0.30, 0.60, 1.01],
+                    labels=["Rendah", "Sedang", "Tinggi"],
+                ).astype(str)
+                out_df["Rasio_Lulus_MK"] = np.round(
+                    (fe_df["Overall_approval_rate"] if is_batch_full else fe_df["Approval_rate_1st"]) * 100.0,
+                    1,
+                )
+                out_df["Status_UKT"] = np.where(out_df["Tuition_fees_up_to_date"] == 1, "Lancar", "Menunggak")
+
+                filt_df = out_df[out_df["Kategori_Risiko"].isin(risk_filter)].copy()
+                if course_filter:
+                    filt_df = filt_df[filt_df["Program_Studi"].isin(course_filter)].copy()
+
+                st.caption(
+                    f"Sumber data: **{source_name}** · Menampilkan **{len(filt_df):,}** dari {len(out_df):,} mahasiswa."
+                    .replace(",", ".")
+                )
+
+                n_filt = len(filt_df)
+                n_high = int((filt_df["Kategori_Risiko"] == "Tinggi").sum()) if n_filt else 0
+                n_alert = int((filt_df["Skor_Risiko_Pct"] >= alert_thr).sum()) if n_filt else 0
+                n_low = int((filt_df["Kategori_Risiko"] == "Rendah").sum()) if n_filt else 0
+                avg_risk = float(filt_df["Probabilitas_Dropout"].mean()) if n_filt else 0.0
+
+                k1, k2, k3, k4, k5 = st.columns(5)
+                k1.markdown(render_kpi_card("Total Mahasiswa", f"{n_filt:,}".replace(",", "."), "Sesuai filter aktif", COLOR_ACCENT), unsafe_allow_html=True)
+                k2.markdown(render_kpi_card("Risiko Tinggi", f"{n_high:,}".replace(",", "."), "Skor >= 60% (segera tindak)", COLOR_HIGH), unsafe_allow_html=True)
+                k3.markdown(
+                    render_kpi_card(
+                        f"Perlu Alert (>={alert_thr}%)",
+                        f"{n_alert:,}".replace(",", "."),
+                        fmt_pct_id(n_alert / n_filt) if n_filt else "0%",
                         COLOR_MED,
                     ),
                     unsafe_allow_html=True,
                 )
-                ins3.markdown(
-                    render_insight_card(
-                        "Catatan Khusus Prodi 171",
-                        f"{c171_cnt} mahasiswa",
-                        "Animation & Multimedia Design perlu verifikasi manual bila tercatat 0 MK diambil."
-                        if c171_cnt
-                        else "Tidak ada catatan dari Program Studi 171 pada filter aktif.",
-                        COLOR_ACCENT,
-                    ),
-                    unsafe_allow_html=True,
-                )
+                k4.markdown(render_kpi_card("Risiko Rendah", f"{n_low:,}".replace(",", "."), "Skor < 30% (pantau rutin)", COLOR_LOW), unsafe_allow_html=True)
+                k5.markdown(render_kpi_card("Rata-Rata Risiko", fmt_pct_id(avg_risk), "Rata-rata skor kelompok", "#475569"), unsafe_allow_html=True)
 
-                st.write("")
-                g1, g2 = st.columns(2)
-                with g1:
-                    with st.container(border=True):
-                        fig_hist = px.histogram(
-                            filt_df,
-                            x="Skor_Risiko_Pct",
-                            color="Kategori_Risiko",
-                            nbins=25,
-                            title="Distribusi Skor Risiko Dropout",
-                            labels={"Skor_Risiko_Pct": "Skor Risiko (%)", "count": "Jumlah Mahasiswa"},
-                            color_discrete_map=RISK_COLORS,
-                            category_orders={"Kategori_Risiko": ["Rendah", "Sedang", "Tinggi"]},
-                        )
-                        fig_hist.add_vline(
-                            x=alert_thr,
-                            line_dash="dash",
-                            line_color="#0F172A",
-                            line_width=2,
-                            annotation_text=f"Ambang {alert_thr}%",
-                            annotation_position="top right",
-                        )
-                        fig_hist.update_layout(
-                            height=320,
-                            margin=dict(l=10, r=15, t=44, b=36),
-                            paper_bgcolor="rgba(0,0,0,0)",
-                            plot_bgcolor="rgba(0,0,0,0)",
-                            legend_title_text="",
-                            legend=dict(orientation="h", yanchor="bottom", y=-0.30, x=0.0),
-                        )
-                        fig_hist.update_yaxes(title_text="Jumlah Mahasiswa", gridcolor="rgba(148,163,184,0.2)")
-                        show_chart(fig_hist, key="batch_hist")
+                if n_filt > 0:
+                    st.markdown('<div class="section-heading">Ringkasan Cepat Data Terfilter</div>', unsafe_allow_html=True)
+                    ins1, ins2, ins3 = st.columns(3)
 
-                with g2:
-                    with st.container(border=True):
-                        bar_metric = mode_selector(
-                            "Tampilkan per prodi berdasarkan",
-                            ["Jumlah Risiko Tinggi", "Persentase Risiko Tinggi"],
-                            key="batch_bar_metric",
-                            default="Jumlah Risiko Tinggi",
-                        )
-                        prodi_agg = filt_df.groupby("Program_Studi", as_index=False).agg(
-                            Total=("Skor_Risiko_Pct", "size"),
-                            Risiko_Tinggi=("Kategori_Risiko", lambda s: int((s == "Tinggi").sum())),
-                        )
-                        prodi_agg["Pct_Tinggi"] = np.where(
-                            prodi_agg["Total"] > 0,
-                            prodi_agg["Risiko_Tinggi"] / prodi_agg["Total"] * 100.0,
-                            0.0,
-                        )
-                        if bar_metric == "Jumlah Risiko Tinggi":
-                            top_df = prodi_agg.sort_values("Risiko_Tinggi", ascending=False).head(10)
-                            x_col, x_lbl = "Risiko_Tinggi", "Jumlah Mahasiswa Risiko Tinggi"
-                            hover_tmpl = "<b>%{y}</b><br>Risiko Tinggi: %{x} mhs<br>Total Prodi: %{customdata[0]} mhs<extra></extra>"
-                        else:
-                            top_df = prodi_agg.sort_values("Pct_Tinggi", ascending=False).head(10)
-                            x_col, x_lbl = "Pct_Tinggi", "Persentase Risiko Tinggi (%)"
-                            hover_tmpl = "<b>%{y}</b><br>Risiko Tinggi: %{x:.1f}%<br>Total Prodi: %{customdata[0]} mhs<extra></extra>"
+                    hr_only = filt_df[filt_df["Kategori_Risiko"] == "Tinggi"]
+                    if not hr_only.empty:
+                        top_p = hr_only["Program_Studi"].value_counts()
+                        top_p_name = str(top_p.index[0])
+                        top_p_cnt = int(top_p.iloc[0])
+                        ukt_share = float((hr_only["Tuition_fees_up_to_date"] == 0).mean())
+                    else:
+                        top_p_name, top_p_cnt, ukt_share = "-", 0, 0.0
 
-                        fig_bar = go.Figure(
-                            go.Bar(
-                                x=top_df[x_col],
-                                y=top_df["Program_Studi"].apply(shorten_label),
-                                orientation="h",
-                                marker_color=COLOR_HIGH,
-                                customdata=top_df[["Total"]].values,
-                                hovertemplate=hover_tmpl,
+                    c171_cnt = int((pd.to_numeric(filt_df["Course"], errors="coerce") == 171).sum())
+                    ins1.markdown(
+                        render_insight_card(
+                            "Prodi Beban Risiko Tertinggi",
+                            f"{top_p_cnt} mahasiswa" if top_p_cnt else "0 mahasiswa",
+                            f"{top_p_name} memiliki jumlah mahasiswa risiko tinggi terbanyak." if top_p_cnt else "Tidak ada kategori risiko tinggi pada filter ini.",
+                            COLOR_HIGH,
+                        ),
+                        unsafe_allow_html=True,
+                    )
+                    ins2.markdown(
+                        render_insight_card(
+                            "Tunggakan UKT di Risiko Tinggi",
+                            fmt_pct_id(ukt_share),
+                            "Proporsi mahasiswa risiko tinggi yang pembayaran UKT-nya menunggak.",
+                            COLOR_MED,
+                        ),
+                        unsafe_allow_html=True,
+                    )
+                    ins3.markdown(
+                        render_insight_card(
+                            "Catatan Khusus Prodi 171",
+                            f"{c171_cnt} mahasiswa",
+                            "Animation & Multimedia Design perlu verifikasi manual bila tercatat 0 MK diambil."
+                            if c171_cnt
+                            else "Tidak ada catatan dari Program Studi 171 pada filter aktif.",
+                            COLOR_ACCENT,
+                        ),
+                        unsafe_allow_html=True,
+                    )
+
+                    st.write("")
+                    g1, g2 = st.columns(2)
+                    with g1:
+                        with st.container(border=True):
+                            fig_hist = px.histogram(
+                                filt_df,
+                                x="Skor_Risiko_Pct",
+                                color="Kategori_Risiko",
+                                nbins=25,
+                                title="Distribusi Skor Risiko Dropout",
+                                labels={"Skor_Risiko_Pct": "Skor Risiko (%)", "count": "Jumlah Mahasiswa"},
+                                color_discrete_map=RISK_COLORS,
+                                category_orders={"Kategori_Risiko": ["Rendah", "Sedang", "Tinggi"]},
                             )
-                        )
-                        fig_bar.update_layout(
-                            title=dict(text=f"Top 10 Program Studi ({bar_metric})", font=dict(size=14)),
-                            xaxis_title=x_lbl,
-                            height=275,
-                            margin=dict(l=10, r=18, t=40, b=32),
-                            paper_bgcolor="rgba(0,0,0,0)",
-                            plot_bgcolor="rgba(0,0,0,0)",
-                            yaxis=dict(categoryorder="total ascending", automargin=True),
-                        )
-                        fig_bar.update_xaxes(gridcolor="rgba(148,163,184,0.2)")
-                        show_chart(fig_bar, key="batch_prodi_bar")
+                            fig_hist.add_vline(
+                                x=alert_thr,
+                                line_dash="dash",
+                                line_color="#0F172A",
+                                line_width=2,
+                                annotation_text=f"Ambang {alert_thr}%",
+                                annotation_position="top right",
+                            )
+                            fig_hist.update_layout(
+                                height=320,
+                                margin=dict(l=10, r=15, t=44, b=36),
+                                paper_bgcolor="rgba(0,0,0,0)",
+                                plot_bgcolor="rgba(0,0,0,0)",
+                                legend_title_text="",
+                                legend=dict(orientation="h", yanchor="bottom", y=-0.30, x=0.0),
+                            )
+                            fig_hist.update_yaxes(title_text="Jumlah Mahasiswa", gridcolor="rgba(148,163,184,0.2)")
+                            show_chart(fig_hist, key="batch_hist")
 
-                g3, g4 = st.columns([0.85, 1.15])
-                with g3:
-                    with st.container(border=True):
-                        pie_df = (
-                            filt_df["Kategori_Risiko"]
-                            .value_counts()
-                            .reindex(["Rendah", "Sedang", "Tinggi"], fill_value=0)
-                            .reset_index()
-                        )
-                        pie_df.columns = ["Kategori", "Jumlah"]
-                        fig_donut = px.pie(
-                            pie_df,
-                            names="Kategori",
-                            values="Jumlah",
-                            hole=0.58,
-                            title="Komposisi Kategori Risiko",
-                            color="Kategori",
-                            color_discrete_map=RISK_COLORS,
-                        )
-                        fig_donut.update_traces(
-                            textposition="inside",
-                            textinfo="percent",
-                            hovertemplate="<b>%{label}</b><br>%{value} mahasiswa (%{percent})<extra></extra>",
-                        )
-                        fig_donut.update_layout(
-                            height=310,
-                            margin=dict(l=10, r=10, t=44, b=20),
-                            paper_bgcolor="rgba(0,0,0,0)",
-                            legend=dict(orientation="h", yanchor="bottom", y=-0.12, x=0.12),
-                        )
-                        show_chart(fig_donut, key="batch_donut")
+                    with g2:
+                        with st.container(border=True):
+                            bar_metric = mode_selector(
+                                "Tampilkan per prodi berdasarkan",
+                                ["Jumlah Risiko Tinggi", "Persentase Risiko Tinggi"],
+                                key="batch_bar_metric",
+                                default="Jumlah Risiko Tinggi",
+                            )
+                            prodi_agg = filt_df.groupby("Program_Studi", as_index=False).agg(
+                                Total=("Skor_Risiko_Pct", "size"),
+                                Risiko_Tinggi=("Kategori_Risiko", lambda s: int((s == "Tinggi").sum())),
+                            )
+                            prodi_agg["Pct_Tinggi"] = np.where(
+                                prodi_agg["Total"] > 0,
+                                prodi_agg["Risiko_Tinggi"] / prodi_agg["Total"] * 100.0,
+                                0.0,
+                            )
+                            if bar_metric == "Jumlah Risiko Tinggi":
+                                top_df = prodi_agg.sort_values("Risiko_Tinggi", ascending=False).head(10)
+                                x_col, x_lbl = "Risiko_Tinggi", "Jumlah Mahasiswa Risiko Tinggi"
+                                hover_tmpl = "<b>%{y}</b><br>Risiko Tinggi: %{x} mhs<br>Total Prodi: %{customdata[0]} mhs<extra></extra>"
+                            else:
+                                top_df = prodi_agg.sort_values("Pct_Tinggi", ascending=False).head(10)
+                                x_col, x_lbl = "Pct_Tinggi", "Persentase Risiko Tinggi (%)"
+                                hover_tmpl = "<b>%{y}</b><br>Risiko Tinggi: %{x:.1f}%<br>Total Prodi: %{customdata[0]} mhs<extra></extra>"
 
-                with g4:
-                    with st.container(border=True):
-                        sample_sc = filt_df.sample(n=1200, random_state=42) if len(filt_df) > 1200 else filt_df
-                        fig_sc = px.scatter(
-                            sample_sc,
-                            x="Rasio_Lulus_MK",
-                            y="Skor_Risiko_Pct",
-                            color="Kategori_Risiko",
-                            opacity=0.68,
-                            title="Hubungan Rasio Kelulusan MK vs Skor Risiko",
-                            labels={
-                                "Rasio_Lulus_MK": "Rasio Kelulusan MK (%)",
-                                "Skor_Risiko_Pct": "Skor Risiko Dropout (%)",
-                            },
-                            hover_data={
-                                "Program_Studi": True,
-                                "Status_UKT": True,
-                                "Age_at_enrollment": True,
-                                "Kategori_Risiko": False,
-                            },
-                            color_discrete_map=RISK_COLORS,
-                            category_orders={"Kategori_Risiko": ["Rendah", "Sedang", "Tinggi"]},
-                        )
-                        fig_sc.add_hline(y=alert_thr, line_dash="dash", line_color="#475569", line_width=1.4)
-                        fig_sc.update_layout(
-                            height=310,
-                            margin=dict(l=10, r=15, t=44, b=36),
-                            paper_bgcolor="rgba(0,0,0,0)",
-                            plot_bgcolor="rgba(0,0,0,0)",
-                            legend_title_text="",
-                            legend=dict(orientation="h", yanchor="bottom", y=-0.28, x=0.0),
-                        )
-                        fig_sc.update_xaxes(range=[-3, 103], gridcolor="rgba(148,163,184,0.2)")
-                        fig_sc.update_yaxes(range=[-3, 103], gridcolor="rgba(148,163,184,0.2)")
-                        show_chart(fig_sc, key="batch_scatter")
+                            fig_bar = go.Figure(
+                                go.Bar(
+                                    x=top_df[x_col],
+                                    y=top_df["Program_Studi"].apply(shorten_label),
+                                    orientation="h",
+                                    marker_color=COLOR_HIGH,
+                                    customdata=top_df[["Total"]].values,
+                                    hovertemplate=hover_tmpl,
+                                )
+                            )
+                            fig_bar.update_layout(
+                                title=dict(text=f"Top 10 Program Studi ({bar_metric})", font=dict(size=14)),
+                                xaxis_title=x_lbl,
+                                height=275,
+                                margin=dict(l=10, r=18, t=40, b=32),
+                                paper_bgcolor="rgba(0,0,0,0)",
+                                plot_bgcolor="rgba(0,0,0,0)",
+                                yaxis=dict(categoryorder="total ascending", automargin=True),
+                            )
+                            fig_bar.update_xaxes(gridcolor="rgba(148,163,184,0.2)")
+                            show_chart(fig_bar, key="batch_prodi_bar")
 
-                st.markdown('<div class="section-heading">Daftar Prioritas Tindak Lanjut</div>', unsafe_allow_html=True)
-                t_search, t_dl = cols_aligned([2.2, 0.8], valign="bottom", gap="medium")
-                with t_search:
-                    search_txt = st.text_input(
-                        "Cari program studi, status UKT, atau kategori risiko",
-                        placeholder="Contoh: Nursing, Informatics, Menunggak...",
-                        key="batch_search",
+                    g3, g4 = st.columns([0.85, 1.15])
+                    with g3:
+                        with st.container(border=True):
+                            pie_df = (
+                                filt_df["Kategori_Risiko"]
+                                .value_counts()
+                                .reindex(["Rendah", "Sedang", "Tinggi"], fill_value=0)
+                                .reset_index()
+                            )
+                            pie_df.columns = ["Kategori", "Jumlah"]
+                            fig_donut = px.pie(
+                                pie_df,
+                                names="Kategori",
+                                values="Jumlah",
+                                hole=0.58,
+                                title="Komposisi Kategori Risiko",
+                                color="Kategori",
+                                color_discrete_map=RISK_COLORS,
+                            )
+                            fig_donut.update_traces(
+                                textposition="inside",
+                                textinfo="percent",
+                                hovertemplate="<b>%{label}</b><br>%{value} mahasiswa (%{percent})<extra></extra>",
+                            )
+                            fig_donut.update_layout(
+                                height=310,
+                                margin=dict(l=10, r=10, t=44, b=20),
+                                paper_bgcolor="rgba(0,0,0,0)",
+                                legend=dict(orientation="h", yanchor="bottom", y=-0.12, x=0.12),
+                            )
+                            show_chart(fig_donut, key="batch_donut")
+
+                    with g4:
+                        with st.container(border=True):
+                            sample_sc = filt_df.sample(n=1200, random_state=42) if len(filt_df) > 1200 else filt_df
+                            fig_sc = px.scatter(
+                                sample_sc,
+                                x="Rasio_Lulus_MK",
+                                y="Skor_Risiko_Pct",
+                                color="Kategori_Risiko",
+                                opacity=0.68,
+                                title="Hubungan Rasio Kelulusan MK vs Skor Risiko",
+                                labels={
+                                    "Rasio_Lulus_MK": "Rasio Kelulusan MK (%)",
+                                    "Skor_Risiko_Pct": "Skor Risiko Dropout (%)",
+                                },
+                                hover_data={
+                                    "Program_Studi": True,
+                                    "Status_UKT": True,
+                                    "Age_at_enrollment": True,
+                                    "Kategori_Risiko": False,
+                                },
+                                color_discrete_map=RISK_COLORS,
+                                category_orders={"Kategori_Risiko": ["Rendah", "Sedang", "Tinggi"]},
+                            )
+                            fig_sc.add_hline(y=alert_thr, line_dash="dash", line_color="#475569", line_width=1.4)
+                            fig_sc.update_layout(
+                                height=310,
+                                margin=dict(l=10, r=15, t=44, b=36),
+                                paper_bgcolor="rgba(0,0,0,0)",
+                                plot_bgcolor="rgba(0,0,0,0)",
+                                legend_title_text="",
+                                legend=dict(orientation="h", yanchor="bottom", y=-0.28, x=0.0),
+                            )
+                            fig_sc.update_xaxes(range=[-3, 103], gridcolor="rgba(148,163,184,0.2)")
+                            fig_sc.update_yaxes(range=[-3, 103], gridcolor="rgba(148,163,184,0.2)")
+                            show_chart(fig_sc, key="batch_scatter")
+
+                    st.markdown('<div class="section-heading">Daftar Prioritas Tindak Lanjut</div>', unsafe_allow_html=True)
+                    t_search, t_dl = cols_aligned([2.2, 0.8], valign="bottom", gap="medium")
+                    with t_search:
+                        search_txt = st.text_input(
+                            "Cari program studi, status UKT, atau kategori risiko",
+                            placeholder="Contoh: Nursing, Informatics, Menunggak...",
+                            key="batch_search",
+                        )
+                    table_df = filt_df.sort_values("Probabilitas_Dropout", ascending=False).copy()
+                    if search_txt.strip():
+                        q = search_txt.strip().lower()
+                        mask = (
+                            table_df["Program_Studi"].str.lower().str.contains(q, na=False)
+                            | table_df["Status_UKT"].str.lower().str.contains(q, na=False)
+                            | table_df["Kategori_Risiko"].str.lower().str.contains(q, na=False)
+                        )
+                        table_df = table_df[mask].copy()
+
+                    export_bytes = table_df.to_csv(index=False).encode("utf-8")
+                    with t_dl:
+                        st.download_button(
+                            "Download CSV Hasil",
+                            data=export_bytes,
+                            file_name="hasil_prediksi_dropout_jaya_jaya_institut.csv",
+                            mime="text/csv",
+                            **stretch_dl_kwargs(),
+                        )
+
+                    preview_cols = [
+                        "Program_Studi",
+                        "Skor_Risiko_Pct",
+                        "Kategori_Risiko",
+                        "Status_UKT",
+                        "Rasio_Lulus_MK",
+                        "Age_at_enrollment",
+                    ]
+                    view_df = table_df[preview_cols].head(200).copy()
+                    view_df.columns = [
+                        "Program Studi",
+                        "Skor Risiko (%)",
+                        "Kategori",
+                        "Status UKT",
+                        "Rasio Lulus MK (%)",
+                        "Usia",
+                    ]
+                    show_df(
+                        view_df,
+                        column_config={
+                            "Skor Risiko (%)": st.column_config.ProgressColumn(
+                                "Skor Risiko (%)", format="%.1f%%", min_value=0, max_value=100
+                            ),
+                            "Rasio Lulus MK (%)": st.column_config.NumberColumn(
+                                "Rasio Lulus MK (%)", format="%.1f%%"
+                            ),
+                        },
+                        height=360,
                     )
-                table_df = filt_df.sort_values("Probabilitas_Dropout", ascending=False).copy()
-                if search_txt.strip():
-                    q = search_txt.strip().lower()
-                    mask = (
-                        table_df["Program_Studi"].str.lower().str.contains(q, na=False)
-                        | table_df["Status_UKT"].str.lower().str.contains(q, na=False)
-                        | table_df["Kategori_Risiko"].str.lower().str.contains(q, na=False)
-                    )
-                    table_df = table_df[mask].copy()
+                else:
+                    st.info("Tidak ada mahasiswa yang cocok dengan kombinasi filter saat ini.")
 
-                export_bytes = table_df.to_csv(index=False).encode("utf-8")
-                with t_dl:
-                    st.download_button(
-                        "Download CSV Hasil",
-                        data=export_bytes,
-                        file_name="hasil_prediksi_dropout_jaya_jaya_institut.csv",
-                        mime="text/csv",
-                        **stretch_dl_kwargs(),
-                    )
-
-                preview_cols = [
-                    "Program_Studi",
-                    "Skor_Risiko_Pct",
-                    "Kategori_Risiko",
-                    "Status_UKT",
-                    "Rasio_Lulus_MK",
-                    "Age_at_enrollment",
-                ]
-                view_df = table_df[preview_cols].head(200).copy()
-                view_df.columns = [
-                    "Program Studi",
-                    "Skor Risiko (%)",
-                    "Kategori",
-                    "Status UKT",
-                    "Rasio Lulus MK (%)",
-                    "Usia",
-                ]
-                show_df(
-                    view_df,
-                    column_config={
-                        "Skor Risiko (%)": st.column_config.ProgressColumn(
-                            "Skor Risiko (%)", format="%.1f%%", min_value=0, max_value=100
-                        ),
-                        "Rasio Lulus MK (%)": st.column_config.NumberColumn(
-                            "Rasio Lulus MK (%)", format="%.1f%%"
-                        ),
-                    },
-                    height=360,
-                )
-            else:
-                st.info("Tidak ada mahasiswa yang cocok dengan kombinasi filter saat ini.")
-
-# ==============================================================================
-# TAB 3: INSIGHT MODEL (RAPI, RINGKAS, MUDAH DIPAHAMI NON-TEKNIS)
-# ==============================================================================
+# TAB 3: INSIGHT MODEL
 with tab_insight:
     mf = metadata["metrics_full"]
     ms = metadata["metrics_sem1"]
@@ -1856,7 +1875,9 @@ with tab_insight:
     st.write("")
     with st.expander("Lihat detail teknis model (opsional untuk tim data / evaluasi)"):
         st.caption(
-            f"Algoritma: Logistic Regression (L2, C=0.5) · scikit-learn tercatat: {metadata.get('sklearn_version', '-')} · "
+            f"Algoritma: Logistic Regression (L2, C=0.5) · "
+            f"Jumlah fitur (feature_names_in_): Sem 1 & 2 = {len(expected_full_cols)}, Sem 1 = {len(expected_sem1_cols)} · "
+            f"scikit-learn tercatat: {metadata.get('sklearn_version', '-')} · "
             "Semua metrik dihitung pada data uji terpisah."
         )
         tech_df = pd.DataFrame([
